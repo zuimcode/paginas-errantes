@@ -1,37 +1,57 @@
 // Dados do jogo. Tudo daqui pode ser mudado no painel de admin; o save guarda só as diferenças.
 const ATTRS = { poder: ['Poder', 'Aumenta todo o dano'], agil: ['Agilidade', 'Anda e ataca mais rápido'], vigor: ['Vigor', 'Mais vida e recuperação'], espirito: ['Espírito', 'Mais mana e recuperação'], guarda: ['Guarda', 'Reduz o dano que você leva'], sorte: ['Sorte', 'Acertos críticos e achados melhores'] };
 const RARIDADES = [['Comum', '#aeb6c9'], ['Incomum', '#5fc98a'], ['Rara', '#5aa9ff'], ['Épica', '#c58bff'], ['Lendária', '#ffb938']];
-const CAPITULOS = [1, 8, 20, 35]; // nível em que cada magia se abre
+const CAPITULOS = [1, 8, 20, 35, 60, 120]; // nível em que cada magia se abre
 
 const mg = (n, a, custo, cd, poder, d) => ({ n, a, custo, cd, poder, d });
 const DADOS = {
-  regras: { cap: 50, xp: 1, ouro: 1, achados: 1, inimigos: 14, rasgos: 7, duraRasgo: 240, perdaOuro: 25 },
+  regras: { cap: 1000, xp: 1, ouro: 1, achados: 1, duraItem: 30, inimigos: 14, rasgos: 10, duraRasgo: 240, perdaOuro: 25, capMitico: 100, fusaoOvos: 5, valorOvo: 40 },
   grimorios: {
-    tempo: { n: 'Ampulheta Rachada', el: 'Tempo', cor: '#19b3a2', ataque: 'eco', ritmo: 2.6, dano: 1, alcance: 118, d: 'Cada disparo volta a acontecer um instante depois. Controle o ritmo da luta e desfaça seus erros.',
+    tempo: { n: 'Relógio Rachado', el: 'Tempo', cor: '#19b3a2', ataque: 'eco', ritmo: 2.6, dano: 1, alcance: 118, d: 'Cada disparo volta a acontecer um instante depois. Controle o ritmo da luta e desfaça seus erros.',
       heroi: { nome: 'Ilda Corvelo', d: 'Aprendiz de relojoeira que chegou atrasada ao próprio destino.', v: { corte: 2, cabelo: '#c9ced8', pele: '#c98f68', roupa: '#1f6f6b', manto: '#e8b04a' } }, at: { espirito: 3, agil: 2 },
-      magias: [mg('Bolha Lenta', 'bolha', 22, 9, 0, 'Uma área onde inimigos e projéteis quase param.'), mg('Rebobinar', 'rebobinar', 28, 14, 0, 'Volta para onde você estava há 3 segundos, com a vida daquela hora.'), mg('Segundo Repetido', 'repetir', 34, 18, 1, 'Por 6 segundos, cada disparo ecoa três vezes.'), mg('Meio-dia Parado', 'parar', 60, 40, 0, 'O mundo inteiro para por 4 segundos. Só você se move.')] },
+      magias: [mg('Bolha Lenta', 'bolha', 22, 9, 0, 'Uma área onde inimigos e projéteis quase param.'), mg('Rebobinar', 'rebobinar', 28, 14, 0, 'Volta para onde você estava há 3 segundos, com a vida daquela hora.'), mg('Segundo Repetido', 'repetir', 34, 18, 1, 'Por 6 segundos, cada disparo ecoa três vezes.'), mg('Meio-dia Parado', 'parar', 60, 40, 0, 'O mundo inteiro para por 4 segundos. Só você se move.'), mg('Ponteiros Soltos', 'ponteiros', 45, 22, 1.5, 'Dois ponteiros gigantes giram à sua volta por 7 segundos e cortam quem encostar.'), mg('Amanhã Adiantado', 'adiantar', 70, 45, 0, 'Por 8 segundos você corre mais e as outras magias voltam três vezes mais rápido.')] },
     vazio: { n: 'Livro Mudo', el: 'Antimagia', cor: '#5d6680', ataque: 'corte', ritmo: 2.7, dano: 1.75, alcance: 40, d: 'Sem projéteis: suas manoplas batem de perto e apagam a magia inimiga. Cada projétil apagado devolve mana.',
       heroi: { nome: 'Bento Saraiva', d: 'Estivador calado. O livro dele não tem uma palavra sequer.', v: { corte: 4, cabelo: '#3a2a22', pele: '#8a5a3c', roupa: '#3d4358', manto: '#c9cfdd' } }, at: { vigor: 3, guarda: 2 },
-      magias: [mg('Passo Oco', 'investir', 12, 3.5, 2.2, 'Avança sem poder ser atingido, ferindo quem estiver no caminho.'), mg('Rasgo Mudo', 'rasgo', 20, 6, 3, 'Uma meia-lua que atravessa tudo e apaga projéteis.'), mg('Redoma Vazia', 'redoma', 35, 16, .7, 'Por 4 segundos, nenhum projétil chega perto de você.'), mg('Ponto Final', 'pontofinal', 40, 24, 9, 'Um golpe no chão que gasta toda a sua mana. Quanto mais mana, mais forte.')] },
+      magias: [mg('Passo Oco', 'investir', 12, 3.5, 2.2, 'Avança sem poder ser atingido, ferindo quem estiver no caminho.'), mg('Rasgo Mudo', 'rasgo', 20, 6, 3, 'Uma meia-lua que atravessa tudo e apaga projéteis.'), mg('Redoma Vazia', 'redoma', 35, 16, .7, 'Por 4 segundos, nenhum projétil chega perto de você.'), mg('Ponto Final', 'pontofinal', 40, 24, 9, 'Um golpe no chão que gasta toda a sua mana. Quanto mais mana, mais forte.'), mg('Fome Calada', 'sugar', 38, 12, 3.2, 'Puxa os inimigos para perto e engole os projéteis no caminho. Cada um engolido aumenta o golpe.'), mg('Página em Branco', 'calar', 62, 36, 5, 'Apaga todos os projéteis e deixa os inimigos por perto sem atacar por 5 segundos.')] },
     osso: { n: 'Ossuário de Bolso', el: 'Osso', cor: '#d9c99a', ataque: 'costela', ritmo: 1.9, dano: 1.05, alcance: 100, d: 'Costelas que atravessam os inimigos e voltam para a sua mão. Levante muros e ajudantes.',
       heroi: { nome: 'Nara Quiroga', d: 'Restauradora de museu que conversa com as peças.', v: { corte: 3, cabelo: '#6b2f3a', pele: '#e3b38c', roupa: '#5a4a5e', manto: '#efe6cf' } }, at: { vigor: 2, guarda: 3 },
-      magias: [mg('Muralha de Costelas', 'muralha', 20, 9, 0, 'Um muro que segura projéteis e inimigos por 6 segundos.'), mg('Ajudantes de Ossos', 'ajudantes', 34, 16, .8, 'Dois esqueletos lutam ao seu lado por 14 segundos.'), mg('Jardim de Espinhos', 'espinhos', 34, 11, 2.2, 'Espinhos brotam do chão em volta do alvo.'), mg('Colosso', 'colosso', 65, 42, 3.2, 'Um gigante de ossos luta por você durante 16 segundos.')] },
+      magias: [mg('Muralha de Costelas', 'muralha', 20, 9, 0, 'Um muro que segura projéteis e inimigos por 6 segundos.'), mg('Ajudantes de Ossos', 'ajudantes', 34, 16, .8, 'Dois esqueletos lutam ao seu lado por 14 segundos.'), mg('Jardim de Espinhos', 'espinhos', 34, 11, 2.2, 'Espinhos brotam do chão em volta do alvo.'), mg('Colosso', 'colosso', 65, 42, 3.2, 'Um gigante de ossos luta por você durante 16 segundos.'), mg('Lanças de Fêmur', 'femur', 38, 9, 3.2, 'Três ossos enormes atravessam tudo e empurram os inimigos.'), mg('Armadura de Marfim', 'marfim', 60, 32, 5, 'Um escudo segura metade da sua vida em dano. Quando acaba, estilhaça e fere em volta.')] },
     luz: { n: 'Prisma Encadernado', el: 'Luz', cor: '#ffc81f', ataque: 'raio', ritmo: 3.1, dano: 1.15, alcance: 125, d: 'Raios quase instantâneos que saltam de um inimigo para outro. Muito veloz, pouco resistente.',
       heroi: { nome: 'Téo Farol', d: 'Filho de faroleira. Nunca viu a própria sombra.', v: { corte: 1, cabelo: '#e9a13b', pele: '#f2cfa8', roupa: '#d8662f', manto: '#fff2c2' } }, at: { agil: 3, sorte: 2 },
-      magias: [mg('Passo de Luz', 'clarao', 14, 4, 1.8, 'Você salta num clarão que queima quem ficou para trás.'), mg('Lança Solar', 'lanca', 28, 7, 4.2, 'Um feixe largo que atravessa tudo até o horizonte.'), mg('Prisma Fincado', 'prisma', 32, 15, .8, 'Um cristal que dispara raios sozinho por 12 segundos.'), mg('Aurora', 'aurora', 60, 36, 1.3, 'Seis feixes giram à sua volta e curam você.')] },
+      magias: [mg('Passo de Luz', 'clarao', 14, 4, 1.8, 'Você salta num clarão que queima quem ficou para trás.'), mg('Lança Solar', 'lanca', 28, 7, 4.2, 'Um feixe largo que atravessa tudo até o horizonte.'), mg('Prisma Fincado', 'prisma', 32, 15, .8, 'Um cristal que dispara raios sozinho por 12 segundos.'), mg('Aurora', 'aurora', 60, 36, 1.3, 'Seis feixes giram à sua volta e curam você.'), mg('Colunas do Meio-dia', 'colunas', 42, 12, 3.6, 'Uma coluna de luz cai sobre cada inimigo por perto, até oito.'), mg('Segundo Sol', 'sol', 72, 40, .8, 'Um sol pequeno avança devagar, queima tudo em volta e explode no fim.')] },
     estrela: { n: 'Atlas do Céu', el: 'Estrela', cor: '#6474ff', ataque: 'estrela', ritmo: 2.4, dano: .8, alcance: 135, d: 'Estrelas que perseguem o alvo. Desenhe constelações e puxe os inimigos para o escuro.',
       heroi: { nome: 'Yumi Andorinha', d: 'Cartógrafa que mapeou tudo, menos o caminho de casa.', v: { corte: 0, cabelo: '#2b2f63', pele: '#edc39f', roupa: '#3b3f8f', manto: '#b9c4ff' } }, at: { poder: 2, espirito: 3 },
-      magias: [mg('Constelação', 'constelacao', 24, 8, .9, 'Cinco estrelas ligadas por linhas que ferem quem cruza.'), mg('Órbita', 'orbita', 28, 15, 1, 'Seis estrelas giram à sua volta, ferindo e bloqueando projéteis.'), mg('Poço Escuro', 'poco', 38, 17, .8, 'Puxa todos para o centro e colapsa no fim.'), mg('Chuva de Cometas', 'cometas', 62, 34, 3.4, 'Doze cometas caem sobre os inimigos.')] },
+      magias: [mg('Constelação', 'constelacao', 24, 8, .9, 'Cinco estrelas ligadas por linhas que ferem quem cruza.'), mg('Órbita', 'orbita', 28, 15, 1, 'Seis estrelas giram à sua volta, ferindo e bloqueando projéteis.'), mg('Poço Escuro', 'poco', 38, 17, .8, 'Puxa todos para o centro e colapsa no fim.'), mg('Chuva de Cometas', 'cometas', 62, 34, 3.4, 'Doze cometas caem sobre os inimigos.'), mg('Enxame Estelar', 'enxame', 42, 13, 1.1, 'Dezesseis estrelas se espalham e perseguem os inimigos.'), mg('Supernova', 'supernova', 78, 44, 15, 'Uma estrela se encolhe por um instante e explode numa área enorme.')] },
     palavra: { n: 'Léxico Inquieto', el: 'Palavra', cor: '#2f9e57', ataque: 'letra', ritmo: 3.3, dano: .95, alcance: 112, d: 'Você atira letras. A quarta completa uma palavra: FOGO queima, GELO atrasa, RAIO salta. Suas ordens são obedecidas.',
       heroi: { nome: 'Otto Verso', d: 'Carteiro que quase não fala, porque sabe o que acontece.', v: { corte: 5, cabelo: '#1f1b24', pele: '#b87a52', roupa: '#2c5a3f', manto: '#d7e8c8' } }, at: { poder: 3, espirito: 2 },
-      magias: [mg('PARE', 'pare', 22, 9, .6, 'Os inimigos por perto obedecem e ficam imóveis.'), mg('CURE', 'cure', 30, 14, 0, 'Recupera um terço da vida e continua curando.'), mg('CAIA', 'caia', 36, 10, 4.6, 'A palavra despenca sobre o alvo.'), mg('FIM', 'fim', 65, 38, 7, 'Derrota na hora quem estiver com menos de um terço da vida. Fere muito os demais.')] },
+      magias: [mg('PARE', 'pare', 22, 9, .6, 'Os inimigos por perto obedecem e ficam imóveis.'), mg('CURE', 'cure', 30, 14, 0, 'Recupera um terço da vida e continua curando.'), mg('CAIA', 'caia', 36, 10, 4.6, 'A palavra despenca sobre o alvo.'), mg('FIM', 'fim', 65, 38, 7, 'Derrota na hora quem estiver com menos de um terço da vida. Fere muito os demais.'), mg('VENHA', 'venha', 42, 18, .7, 'Três livros vivos atendem ao chamado e atiram por você durante 12 segundos.'), mg('CRESÇA', 'cresca', 68, 42, 0, 'Por 8 segundos, todo o seu dano aumenta 60%.')] },
+  },
+  // mana, vida, xp, ouro, achados e bichos multiplicam o normal enquanto você está no reino
+  reinos: {
+    atlas: { n: 'Atlas', cidade: 'Lombada', d: 'O mundo na dobra do livro, com a cidade de onde tudo parte.', cor: '#b45465', agua: '#25264d', mana: 1, vida: 1, xp: 1, ouro: 1, achados: 1, bichos: 1 },
+    branco: { n: 'Terra em Branco', cidade: 'Remendo', d: 'Aqui a tinta desbotou e todos foram embora. Quem ficou vive do que os outros jogaram fora.', cor: '#9a7b52', agua: '#54493a', mana: .5, vida: 1, xp: 1, ouro: 1.6, achados: 1, bichos: .9 },
+    fiandeiras: { n: 'Mata das Fiandeiras', cidade: 'Vila Dedal', d: 'Bruxas costuram feitiços entre as árvores e não gostam de visita sem convite.', cor: '#7d5aa6', agua: '#2c1f45', mana: 1, vida: 1, xp: 1, ouro: 1, achados: 1.4, bichos: 1 },
+    orvalho: { n: 'Reino de Orvalho', cidade: 'Porto Gota', d: 'Rios que cantam, jardins que respiram e uma nascente que alguém envenenou.', cor: '#3d9ba8', agua: '#2c78ae', mana: 1.5, vida: 2, xp: 1, ouro: 1, achados: 1, bichos: 1 },
+    nanquim: { n: 'Império de Nanquim', cidade: 'Acampamento Vela', d: 'Um império que apaga os vizinhos do mapa. A resistência só tem uma vela acesa.', cor: '#55607c', agua: '#11111f', mana: 1, vida: 1, xp: 1.3, ouro: 1, achados: 1, bichos: 1.35 },
   },
   regioes: [
-    { n: 'Campos de Rascunho', nv: [1, 10], cor: '#e9e2c4', linha: '#b9c7cf', planta: '#7fa05a', bichos: ['borrao', 'traca', 'rabisco'], guarda: 'g0' },
-    { n: 'Bosque das Vírgulas', nv: [10, 20], cor: '#c3dcb4', linha: '#8fb585', planta: '#3f7d4c', bichos: ['virgula', 'cogumelo', 'corvo', 'traca'], guarda: 'g1' },
-    { n: 'Salina Apagada', nv: [20, 30], cor: '#cfe3ec', linha: '#a3c3d4', planta: '#6fa7bd', bichos: ['caranguejo', 'cristal', 'miragem'], guarda: 'g2' },
-    { n: 'Serra Carmim', nv: [30, 40], cor: '#eabfae', linha: '#d1937f', planta: '#a4473d', bichos: ['brasa', 'carneiro', 'arauto'], guarda: 'g3' },
-    { n: 'Margem da Noite', nv: [40, 50], cor: '#6f6ba3', linha: '#8f8cc4', planta: '#37346a', bichos: ['vulto', 'lanterneiro', 'coruja', 'livro'], guarda: 'g4' },
+    { reino: 'atlas', n: 'Campos de Rascunho', nv: [1, 10], cor: '#e9e2c4', linha: '#b9c7cf', planta: '#7fa05a', bichos: ['borrao', 'traca', 'rabisco'], guarda: 'g0' },
+    { reino: 'atlas', n: 'Bosque das Vírgulas', nv: [10, 20], cor: '#c3dcb4', linha: '#8fb585', planta: '#3f7d4c', bichos: ['virgula', 'cogumelo', 'corvo', 'traca'], guarda: 'g1' },
+    { reino: 'atlas', n: 'Salina Apagada', nv: [20, 30], cor: '#cfe3ec', linha: '#a3c3d4', planta: '#6fa7bd', bichos: ['caranguejo', 'cristal', 'miragem'], guarda: 'g2' },
+    { reino: 'atlas', n: 'Serra Carmim', nv: [30, 40], cor: '#eabfae', linha: '#d1937f', planta: '#a4473d', bichos: ['brasa', 'carneiro', 'arauto'], guarda: 'g3' },
+    { reino: 'atlas', n: 'Margem da Noite', nv: [40, 50], cor: '#6f6ba3', linha: '#8f8cc4', planta: '#37346a', bichos: ['vulto', 'lanterneiro', 'coruja', 'livro'], guarda: 'g4' },
+    { reino: 'branco', n: 'Poeira das Margens', nv: [50, 80], cor: '#ddd6c3', linha: '#c6bda6', planta: '#8b7f66', bichos: ['rato', 'poeira', 'rabisco'], guarda: 'g5' },
+    { reino: 'branco', n: 'Vila Esquecida', nv: [80, 115], cor: '#d3c8b4', linha: '#b7aa92', planta: '#77694f', bichos: ['espantalho', 'rato', 'poeira'], guarda: 'g6' },
+    { reino: 'branco', n: 'Monte de Descartes', nv: [115, 150], cor: '#c5bdb2', linha: '#a69c8f', planta: '#6b625a', bichos: ['sucata', 'espantalho', 'livro'], guarda: 'g7' },
+    { reino: 'fiandeiras', n: 'Orla dos Novelos', nv: [150, 210], cor: '#cfc4dd', linha: '#a58fbd', planta: '#5f4a86', bichos: ['novelo', 'gato', 'traca'], guarda: 'g8' },
+    { reino: 'fiandeiras', n: 'Trilha das Teias', nv: [210, 280], cor: '#b9c6b6', linha: '#8ea58d', planta: '#3c5f55', bichos: ['tesoura', 'gato', 'novelo'], guarda: 'g9' },
+    { reino: 'fiandeiras', n: 'Clareira do Caldeirão', nv: [280, 350], cor: '#b7a3c6', linha: '#93799f', planta: '#4b2f63', bichos: ['aprendiz', 'tesoura', 'cogumelo'], guarda: 'g10' },
+    { reino: 'orvalho', n: 'Várzea dos Nenúfares', nv: [350, 430], cor: '#cdeacb', linha: '#a3d1b0', planta: '#3f9a62', bichos: ['ra', 'libelula', 'virgula'], guarda: 'g11' },
+    { reino: 'orvalho', n: 'Rios Cantantes', nv: [430, 515], cor: '#c2e6dc', linha: '#93cbbf', planta: '#2f8f86', bichos: ['aguaviva', 'ra', 'libelula'], guarda: 'g12' },
+    { reino: 'orvalho', n: 'Jardim da Nascente', nv: [515, 600], cor: '#e3dcef', linha: '#c0b3dc', planta: '#c75f92', bichos: ['lotus', 'aguaviva', 'libelula'], guarda: 'g13' },
+    { reino: 'nanquim', n: 'Neve de Fuligem', nv: [600, 730], cor: '#c9ced9', linha: '#a5acbd', planta: '#4d5468', bichos: ['lobo', 'estilhaco', 'vulto'], guarda: 'g14' },
+    { reino: 'nanquim', n: 'Muralhas de Nanquim', nv: [730, 865], cor: '#969db0', linha: '#7a8196', planta: '#3a4056', bichos: ['sentinela', 'canhao', 'lobo'], guarda: 'g15' },
+    { reino: 'nanquim', n: 'Trono sem Luz', nv: [865, 1000], cor: '#6a6679', linha: '#5a5568', planta: '#7a2438', bichos: ['sentinela', 'estilhaco', 'canhao'], guarda: 'g16' },
   ],
   // vida e dano multiplicam a tabela por nível; at = ataques (t: tipo, n: projéteis, v: velocidade, cd: intervalo)
   inimigos: {
@@ -53,6 +73,26 @@ const DADOS = {
     livro: { n: 'Livro Mordedor', arte: 'livro', cor: '#7a4a35', vida: 1.4, dano: 1.2, vel: 40, mov: 'segue', at: [{ t: 'leque', n: 4, v: 66, cd: 2, abre: .9 }] },
     soldado: { n: 'Soldado de Corda', arte: 'soldado', cor: '#b88a34', vida: 1.4, dano: 1, vel: 32, mov: 'segue', at: [{ t: 'mira', n: 4, v: 72, cd: 2.4 }] },
     ossada: { n: 'Ossada Avulsa', arte: 'ossada', cor: '#a39a86', vida: 1.1, dano: 1, vel: 36, mov: 'orbita', at: [{ t: 'leque', n: 3, v: 66, cd: 1.9, abre: .5 }] },
+    // Terra em Branco
+    rato: { n: 'Rato de Papel', arte: 'rato', cor: '#b5a88f', vida: .7, dano: .9, vel: 58, mov: 'segue', at: [{ t: 'mira', n: 2, v: 66, cd: 2 }] },
+    poeira: { n: 'Redemoinho', arte: 'poeira', cor: '#bfa36f', vida: 1, dano: .9, vel: 40, mov: 'vaga', at: [{ t: 'espiral', n: 2, v: 54, cd: .4, giro: .5 }] },
+    espantalho: { n: 'Espantalho Só', arte: 'espantalho', cor: '#a8763a', vida: 1.5, dano: 1.1, vel: 0, mov: 'pisca', at: [{ t: 'leque', n: 4, v: 68, cd: 2.2, abre: .8 }] },
+    sucata: { n: 'Lata Velha', arte: 'sucata', cor: '#8792a0', vida: 2, dano: 1.2, vel: 26, mov: 'segue', at: [{ t: 'anel', n: 8, v: 52, cd: 2.8 }, { t: 'investida', n: 1, v: 160, cd: 4 }] },
+    // Mata das Fiandeiras
+    novelo: { n: 'Novelo Arisco', arte: 'novelo', cor: '#c65a86', vida: 1.1, dano: 1.1, vel: 42, mov: 'segue', at: [{ t: 'investida', n: 1, v: 175, cd: 2.6 }] },
+    gato: { n: 'Gato de Breu', arte: 'gato', cor: '#4a3d63', vida: .9, dano: 1.1, vel: 62, mov: 'orbita', at: [{ t: 'mira', n: 2, v: 82, cd: 1.8 }] },
+    tesoura: { n: 'Tesoura Solta', arte: 'tesoura', cor: '#a9b4c8', vida: 1, dano: 1.25, vel: 50, mov: 'pisca', at: [{ t: 'parede', n: 5, v: 72, cd: 2.3 }] },
+    aprendiz: { n: 'Aprendiz de Bruxa', arte: 'aprendiz', cor: '#6b4aa0', vida: 1.4, dano: 1, vel: 34, mov: 'foge', at: [{ t: 'teia', n: 8, v: 54, cd: 2.4 }, { t: 'mira', n: 2, v: 78, cd: 2.6 }] },
+    // Reino de Orvalho
+    ra: { n: 'Rã-Tambor', arte: 'ra', cor: '#4fa35a', vida: 1.3, dano: 1.1, vel: 38, mov: 'segue', at: [{ t: 'investida', n: 1, v: 165, cd: 2.7 }, { t: 'anel', n: 6, v: 56, cd: 3 }] },
+    libelula: { n: 'Libélula de Vidro', arte: 'libelula', cor: '#3fa9c9', vida: .8, dano: 1.05, vel: 66, mov: 'orbita', at: [{ t: 'mira', n: 3, v: 86, cd: 2 }] },
+    aguaviva: { n: 'Água-Viva do Ar', arte: 'aguaviva', cor: '#8f8ae0', vida: 1.4, dano: 1, vel: 22, mov: 'vaga', at: [{ t: 'teia', n: 9, v: 48, cd: 2.2 }] },
+    lotus: { n: 'Lótus Faminta', arte: 'lotus', cor: '#d9659c', vida: 1.9, dano: 1.1, vel: 0, mov: 'parado', at: [{ t: 'espiral', n: 4, v: 56, cd: .45, giro: .35 }, { t: 'leque', n: 5, v: 70, cd: 2.8, abre: 1 }] },
+    // Império de Nanquim
+    lobo: { n: 'Lobo de Fuligem', arte: 'lobo', cor: '#6d7488', vida: 1.1, dano: 1.25, vel: 64, mov: 'segue', at: [{ t: 'investida', n: 1, v: 200, cd: 2.5 }] },
+    estilhaco: { n: 'Estilhaço', arte: 'estilhaco', cor: '#5b6fb0', vida: 1.3, dano: 1.1, vel: 20, mov: 'vaga', at: [{ t: 'anel', n: 9, v: 60, cd: 2 }] },
+    sentinela: { n: 'Sentinela Oca', arte: 'sentinela', cor: '#4b5269', vida: 2.2, dano: 1.25, vel: 32, mov: 'segue', at: [{ t: 'leque', n: 6, v: 76, cd: 2.1, abre: 1.1 }] },
+    canhao: { n: 'Tinteiro-Canhão', arte: 'canhao', cor: '#3d4152', vida: 1.8, dano: 1.2, vel: 0, mov: 'parado', at: [{ t: 'chuva', n: 3, cd: 2.6 }, { t: 'mira', n: 3, v: 92, cd: 2.4 }] },
     // guardiões das regiões
     g0: { n: 'Borrão-Mãe', arte: 'borrao', escala: 3, chefe: true, cor: '#343a6b', vida: 32, dano: 1, vel: 20, mov: 'segue', fases: [{ ate: 1, at: [{ t: 'anel', n: 12, v: 46, cd: 2.4 }, { t: 'leque', n: 3, v: 66, cd: 1.6, abre: .5 }] }, { ate: .5, at: [{ t: 'anel', n: 16, v: 52, cd: 2 }, { t: 'invoca', n: 2, q: 'borrao', cd: 8 }, { t: 'mira', n: 3, v: 76, cd: 1.6 }] }] },
     g1: { n: 'Rainha das Vírgulas', arte: 'virgula', escala: 3, chefe: true, cor: '#1f6b4d', vida: 36, dano: 1.05, vel: 34, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'espiral', n: 2, v: 56, cd: .2, giro: .33 }, { t: 'leque', n: 5, v: 70, cd: 2.6, abre: 1 }] }, { ate: .5, at: [{ t: 'espiral', n: 4, v: 58, cd: .26, giro: -.28 }, { t: 'invoca', n: 2, q: 'virgula', cd: 9 }] }] },
@@ -67,15 +107,37 @@ const DADOS = {
     latao: { n: 'Olho de Latão', arte: 'latao', escala: 2, chefe: true, cor: '#a2742c', vida: 42, dano: 1.1, vel: 44, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'mira', n: 5, v: 90, cd: 1.7 }, { t: 'anel', n: 10, v: 50, cd: 2.5 }] }, { ate: .6, at: [{ t: 'chuva', n: 7, cd: 2.4 }, { t: 'espiral', n: 3, v: 64, cd: .24, giro: .36 }] }, { ate: .3, at: [{ t: 'parede', n: 11, v: 72, cd: 1.6 }, { t: 'teia', n: 12, v: 52, cd: 2 }] }] },
     martelo: { n: 'Mestra Errata', arte: 'martelo', escala: 2, chefe: true, cor: '#a5402a', vida: 48, dano: 1.2, vel: 34, mov: 'segue', fases: [{ ate: 1, at: [{ t: 'investida', n: 1, v: 190, cd: 3.2 }, { t: 'leque', n: 7, v: 66, cd: 1.9, abre: 1.6 }] }, { ate: .6, at: [{ t: 'chuva', n: 6, cd: 2.2 }, { t: 'anel', n: 14, v: 60, cd: 2.4 }] }, { ate: .3, at: [{ t: 'investida', n: 1, v: 230, cd: 2.2 }, { t: 'espiral', n: 5, v: 58, cd: .34, giro: .2 }] }] },
     rasura: { n: 'A Rasura', arte: 'rasura', escala: 3, chefe: true, cor: '#221d3d', vida: 92, dano: 1.25, vel: 34, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'espiral', n: 4, v: 58, cd: .22, giro: .29 }, { t: 'mira', n: 5, v: 92, cd: 2.4 }] }, { ate: .75, at: [{ t: 'parede', n: 13, v: 68, cd: 1.6 }, { t: 'chuva', n: 7, cd: 2.6 }] }, { ate: .5, at: [{ t: 'teia', n: 16, v: 52, cd: 1.5 }, { t: 'invoca', n: 3, q: 'livro', cd: 10 }, { t: 'investida', n: 1, v: 220, cd: 4 }] }, { ate: .25, at: [{ t: 'espiral', n: 6, v: 60, cd: .3, giro: -.23 }, { t: 'anel', n: 20, v: 48, cd: 2.2 }, { t: 'chuva', n: 5, cd: 2.4 }] }] },
+    // guardiões dos outros reinos
+    g5: { n: 'Rata Rainha', arte: 'rato', escala: 3, chefe: true, cor: '#8c7a58', vida: 30, dano: 1, vel: 40, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'mira', n: 4, v: 70, cd: 1.8 }, { t: 'leque', n: 5, v: 60, cd: 2.4, abre: 1.2 }] }, { ate: .5, at: [{ t: 'invoca', n: 3, q: 'rato', cd: 8 }, { t: 'anel', n: 12, v: 54, cd: 2.2 }, { t: 'mira', n: 3, v: 80, cd: 1.8 }] }] },
+    g6: { n: 'O Último Espantalho', arte: 'espantalho', escala: 3, chefe: true, cor: '#7d4f22', vida: 34, dano: 1.05, vel: 20, mov: 'pisca', fases: [{ ate: 1, at: [{ t: 'leque', n: 7, v: 64, cd: 2, abre: 1.4 }, { t: 'teia', n: 10, v: 50, cd: 2.8 }] }, { ate: .5, at: [{ t: 'parede', n: 9, v: 64, cd: 2.1 }, { t: 'invoca', n: 2, q: 'poeira', cd: 9 }, { t: 'mira', n: 3, v: 82, cd: 2 }] }] },
+    g7: { n: 'Lata-Mor', arte: 'sucata', escala: 3, chefe: true, cor: '#5f6b7c', vida: 42, dano: 1.1, vel: 28, mov: 'segue', fases: [{ ate: 1, at: [{ t: 'investida', n: 1, v: 180, cd: 3 }, { t: 'anel', n: 12, v: 54, cd: 2.4 }] }, { ate: .5, at: [{ t: 'chuva', n: 5, cd: 2.8 }, { t: 'investida', n: 1, v: 210, cd: 2.6 }, { t: 'leque', n: 7, v: 66, cd: 2, abre: 1.8 }] }] },
+    g8: { n: 'Novelo sem Ponta', arte: 'novelo', escala: 3, chefe: true, cor: '#8f2f5c', vida: 38, dano: 1.1, vel: 40, mov: 'segue', fases: [{ ate: 1, at: [{ t: 'investida', n: 1, v: 200, cd: 2.4 }, { t: 'espiral', n: 2, v: 56, cd: 0.24, giro: .4 }] }, { ate: .5, at: [{ t: 'investida', n: 1, v: 230, cd: 2 }, { t: 'teia', n: 12, v: 54, cd: 2.2 }, { t: 'invoca', n: 2, q: 'novelo', cd: 9 }] }] },
+    g9: { n: 'Tesoura-Mãe', arte: 'tesoura', escala: 3, chefe: true, cor: '#6f7c98', vida: 38, dano: 1.15, vel: 46, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'parede', n: 9, v: 68, cd: 2 }, { t: 'mira', n: 4, v: 86, cd: 2.2 }] }, { ate: .5, at: [{ t: 'parede', n: 11, v: 74, cd: 1.7 }, { t: 'leque', n: 5, v: 70, cd: 1.8, abre: .8 }, { t: 'chuva', n: 4, cd: 3 }] }] },
+    g10: { n: 'Mestra do Caldeirão', arte: 'aprendiz', escala: 3, chefe: true, cor: '#43246e', vida: 44, dano: 1.15, vel: 30, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'teia', n: 12, v: 54, cd: 1.8 }, { t: 'chuva', n: 4, cd: 2.8 }] }, { ate: .5, at: [{ t: 'espiral', n: 4, v: 56, cd: 0.26, giro: -.3 }, { t: 'invoca', n: 2, q: 'gato', cd: 8 }, { t: 'mira', n: 4, v: 84, cd: 2.2 }] }] },
+    g11: { n: 'Rã-Trovão', arte: 'ra', escala: 3, chefe: true, cor: '#2b7a3f', vida: 42, dano: 1.15, vel: 34, mov: 'segue', fases: [{ ate: 1, at: [{ t: 'investida', n: 1, v: 190, cd: 2.8 }, { t: 'anel', n: 14, v: 54, cd: 2.4 }] }, { ate: .5, at: [{ t: 'investida', n: 1, v: 220, cd: 2.2 }, { t: 'chuva', n: 5, cd: 2.6 }, { t: 'anel', n: 16, v: 60, cd: 2.4 }] }] },
+    g12: { n: 'Véu Profundo', arte: 'aguaviva', escala: 3, chefe: true, cor: '#5a4fc0', vida: 44, dano: 1.15, vel: 26, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'teia', n: 14, v: 50, cd: 1.8 }, { t: 'mira', n: 3, v: 84, cd: 2.4 }] }, { ate: .5, at: [{ t: 'espiral', n: 5, v: 54, cd: 0.3, giro: .3 }, { t: 'teia', n: 12, v: 58, cd: 2 }, { t: 'invoca', n: 2, q: 'aguaviva', cd: 10 }] }] },
+    g13: { n: 'Lótus Rainha', arte: 'lotus', escala: 3, chefe: true, cor: '#a8326e', vida: 50, dano: 1.2, vel: 0, mov: 'parado', fases: [{ ate: 1, at: [{ t: 'espiral', n: 4, v: 58, cd: 0.24, giro: .27 }, { t: 'leque', n: 7, v: 72, cd: 2.2, abre: 1.4 }] }, { ate: .5, at: [{ t: 'espiral', n: 5, v: 60, cd: 0.28, giro: -.24 }, { t: 'chuva', n: 6, cd: 2.6 }, { t: 'invoca', n: 2, q: 'libelula', cd: 9 }] }] },
+    g14: { n: 'Alfa de Fuligem', arte: 'lobo', escala: 3, chefe: true, cor: '#3f4558', vida: 46, dano: 1.25, vel: 56, mov: 'segue', fases: [{ ate: 1, at: [{ t: 'investida', n: 1, v: 230, cd: 2.4 }, { t: 'leque', n: 5, v: 78, cd: 2, abre: .9 }] }, { ate: .5, at: [{ t: 'investida', n: 1, v: 260, cd: 1.8 }, { t: 'invoca', n: 2, q: 'lobo', cd: 9 }, { t: 'anel', n: 14, v: 60, cd: 2.4 }] }] },
+    g15: { n: 'Portão que Anda', arte: 'sentinela', escala: 3, chefe: true, cor: '#2f3447', vida: 54, dano: 1.25, vel: 28, mov: 'segue', fases: [{ ate: 1, at: [{ t: 'parede', n: 11, v: 68, cd: 1.9 }, { t: 'mira', n: 5, v: 90, cd: 2.4 }] }, { ate: .5, at: [{ t: 'parede', n: 13, v: 74, cd: 1.7 }, { t: 'chuva', n: 6, cd: 2.6 }, { t: 'invoca', n: 2, q: 'canhao', cd: 12 }] }] },
+    g16: { n: 'Carrasco sem Rosto', arte: 'sentinela', escala: 3, chefe: true, cor: '#6d1f33', vida: 58, dano: 1.3, vel: 42, mov: 'pisca', fases: [{ ate: 1, at: [{ t: 'leque', n: 9, v: 80, cd: 1.8, abre: 1.8 }, { t: 'espiral', n: 3, v: 62, cd: 0.26, giro: .35 }] }, { ate: .5, at: [{ t: 'espiral', n: 5, v: 64, cd: 0.28, giro: -.27 }, { t: 'investida', n: 1, v: 240, cd: 2.8 }, { t: 'teia', n: 14, v: 58, cd: 2.2 }] }] },
+    // chefes das masmorras dos outros reinos
+    reisucata: { n: 'Rei Sucata', arte: 'reisucata', escala: 2, chefe: true, cor: '#7f7466', vida: 44, dano: 1.1, vel: 26, mov: 'segue', fases: [{ ate: 1, at: [{ t: 'leque', n: 6, v: 66, cd: 1.8, abre: 1.3 }, { t: 'investida', n: 1, v: 170, cd: 3.8 }] }, { ate: .6, at: [{ t: 'chuva', n: 5, cd: 2.5 }, { t: 'invoca', n: 2, q: 'sucata', cd: 10 }, { t: 'anel', n: 12, v: 58, cd: 2.4 }] }, { ate: .3, at: [{ t: 'espiral', n: 4, v: 58, cd: 0.28, giro: .33 }, { t: 'investida', n: 1, v: 210, cd: 2.8 }] }] },
+    agulha: { n: 'Vovó Agulha', arte: 'agulha', escala: 2, chefe: true, cor: '#5b3a8c', vida: 46, dano: 1.15, vel: 30, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'mira', n: 5, v: 88, cd: 1.8 }, { t: 'teia', n: 10, v: 52, cd: 2.2 }] }, { ate: .6, at: [{ t: 'parede', n: 11, v: 68, cd: 1.8 }, { t: 'invoca', n: 2, q: 'tesoura', cd: 10 }, { t: 'chuva', n: 4, cd: 3 }] }, { ate: .3, at: [{ t: 'teia', n: 16, v: 56, cd: 1.4 }, { t: 'espiral', n: 3, v: 62, cd: 0.28, giro: -.4 }] }] },
+    carpa: { n: 'Dom Carpa', arte: 'carpa', escala: 2, chefe: true, cor: '#e07a3a', vida: 50, dano: 1.2, vel: 40, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'espiral', n: 3, v: 58, cd: 0.22, giro: .3 }, { t: 'leque', n: 5, v: 74, cd: 2.2, abre: 1 }] }, { ate: .6, at: [{ t: 'chuva', n: 6, cd: 2.3 }, { t: 'teia', n: 14, v: 54, cd: 1.9 }] }, { ate: .3, at: [{ t: 'anel', n: 18, v: 56, cd: 1.6 }, { t: 'investida', n: 1, v: 220, cd: 3 }, { t: 'invoca', n: 2, q: 'ra', cd: 10 }] }] },
+    imperatriz: { n: 'Imperatriz Tinta-Fria', arte: 'imperatriz', escala: 2, chefe: true, cor: '#2c2f4a', vida: 60, dano: 1.3, vel: 34, mov: 'orbita', fases: [{ ate: 1, at: [{ t: 'parede', n: 11, v: 72, cd: 1.8 }, { t: 'mira', n: 5, v: 94, cd: 2.2 }] }, { ate: .6, at: [{ t: 'espiral', n: 5, v: 62, cd: 0.26, giro: .25 }, { t: 'invoca', n: 2, q: 'sentinela', cd: 11 }, { t: 'chuva', n: 5, cd: 2.8 }] }, { ate: .3, at: [{ t: 'teia', n: 18, v: 58, cd: 1.4 }, { t: 'espiral', n: 4, v: 64, cd: 0.3, giro: -.31 }, { t: 'leque', n: 7, v: 84, cd: 2.2, abre: 1.5 }] }] },
   },
   masmorras: {
-    tinteiro: { n: 'Tinteiro Quebrado', chefe: 'nodoa', bichos: ['borrao', 'traca', 'livro'], piso: '#aab0d6', parede: '#2c2e57', cor: '#5a63c9', premio: 'gota' },
-    cripta: { n: 'Cripta dos Rodapés', chefe: 'coveiro', bichos: ['ossada', 'vulto', 'rabisco'], piso: '#c4c3ae', parede: '#3f4339', cor: '#8b9470', premio: 'mantocova' },
-    relojoaria: { n: 'Relojoaria Parada', chefe: 'maestro', bichos: ['soldado', 'cristal', 'traca'], piso: '#dcc79a', parede: '#5b3f22', cor: '#d29a35', premio: 'ponteiro' },
-    estufa: { n: 'Estufa Voraz', chefe: 'voraz', bichos: ['cogumelo', 'virgula', 'corvo'], piso: '#b4d0a0', parede: '#264a34', cor: '#56ad4a', premio: 'broto' },
-    observatorio: { n: 'Observatório Caído', chefe: 'latao', bichos: ['miragem', 'coruja', 'cristal'], piso: '#b3bfe0', parede: '#2b2a55', cor: '#7a86ee', premio: 'lente' },
-    forja: { n: 'Forja das Erratas', chefe: 'martelo', bichos: ['brasa', 'carneiro', 'soldado'], piso: '#dfb39c', parede: '#54231f', cor: '#e2673a', premio: 'placa' },
-    ultima: { n: 'A Última Página', chefe: 'rasura', bichos: ['vulto', 'livro', 'lanterneiro'], piso: '#d9d4ea', parede: '#17142b', cor: '#221d3d', premio: 'virapagina', final: true },
+    tinteiro: { n: 'Tinteiro Quebrado', chefe: 'nodoa', bichos: ['borrao', 'traca', 'livro'], piso: '#aab0d6', parede: '#2c2e57', cor: '#5a63c9', premio: 'gota', reino: '' },
+    cripta: { n: 'Cripta dos Rodapés', chefe: 'coveiro', bichos: ['ossada', 'vulto', 'rabisco'], piso: '#c4c3ae', parede: '#3f4339', cor: '#8b9470', premio: 'mantocova', reino: '' },
+    relojoaria: { n: 'Relojoaria Parada', chefe: 'maestro', bichos: ['soldado', 'cristal', 'traca'], piso: '#dcc79a', parede: '#5b3f22', cor: '#d29a35', premio: 'ponteiro', reino: '' },
+    estufa: { n: 'Estufa Voraz', chefe: 'voraz', bichos: ['cogumelo', 'virgula', 'corvo'], piso: '#b4d0a0', parede: '#264a34', cor: '#56ad4a', premio: 'broto', reino: '' },
+    observatorio: { n: 'Observatório Caído', chefe: 'latao', bichos: ['miragem', 'coruja', 'cristal'], piso: '#b3bfe0', parede: '#2b2a55', cor: '#7a86ee', premio: 'lente', reino: '' },
+    forja: { n: 'Forja das Erratas', chefe: 'martelo', bichos: ['brasa', 'carneiro', 'soldado'], piso: '#dfb39c', parede: '#54231f', cor: '#e2673a', premio: 'placa', reino: '' },
+    ultima: { n: 'A Última Página', chefe: 'rasura', bichos: ['vulto', 'livro', 'lanterneiro'], piso: '#d9d4ea', parede: '#17142b', cor: '#221d3d', premio: 'virapagina', reino: '', final: true },
+    ferrovelho: { n: 'Ferro-Velho sem Fundo', chefe: 'reisucata', bichos: ['sucata', 'rato', 'espantalho'], piso: '#c9bda6', parede: '#4a3f33', cor: '#b08a52', premio: 'coroalata', reino: 'branco' },
+    atelie: { n: 'Ateliê da Meia-Noite', chefe: 'agulha', bichos: ['aprendiz', 'tesoura', 'novelo'], piso: '#cbb8da', parede: '#35204f', cor: '#a566d0', premio: 'dedal', reino: 'fiandeiras' },
+    nascente: { n: 'Nascente Turva', chefe: 'carpa', bichos: ['aguaviva', 'lotus', 'ra'], piso: '#b5dedb', parede: '#1f4d63', cor: '#3fb4c9', premio: 'escama', reino: 'orvalho' },
+    palacio: { n: 'Palácio de Tinta Fria', chefe: 'imperatriz', bichos: ['sentinela', 'estilhaco', 'canhao'], piso: '#a9aec0', parede: '#1c1e2e', cor: '#7f8bb8', premio: 'cetro', reino: 'nanquim' },
   },
   armas: { // ritmo, alcance, dano e projéteis extras mudam o ataque do grimório
     pena: { n: 'Pena', arte: 'pena', dano: 1, ritmo: 1, alcance: 1, extra: 0, d: 'Equilibrada' },
@@ -85,15 +147,26 @@ const DADOS = {
     luneta: { n: 'Luneta', arte: 'luneta', dano: .95, ritmo: .95, alcance: 1.35, extra: 0, d: 'Alcance longo' },
   },
   armaduras: { manto: { n: 'Manto', arte: 'manto', def: .7, vida: .8, mana: 1.6, d: 'Mais mana' }, casaco: { n: 'Casaco', arte: 'casaco', def: 1, vida: 1, mana: .6, d: 'Equilibrado' }, capadura: { n: 'Capa Dura', arte: 'capadura', def: 1.5, vida: 1.3, mana: 0, d: 'Muito resistente' } },
+  // def, vida e mana seguem a conta do manto; b são os atributos preferidos
+  chapeus: { gorro: { n: 'Gorro', arte: 'gorro', def: .2, vida: .25, mana: .3, b: ['vigor', 'sorte'], d: 'Quente e equilibrado' }, aba: { n: 'Chapéu de Aba', arte: 'aba', def: .1, vida: .1, mana: 1, b: ['espirito', 'poder'], d: 'Mais mana' }, elmo: { n: 'Elmo', arte: 'elmo', def: .35, vida: .25, mana: 0, b: ['guarda', 'vigor'], d: 'Muito resistente' } },
+  calcas: { calca: { n: 'Calça', arte: 'calca', def: .25, vida: .3, mana: 0, b: ['agil', 'vigor'], d: 'Boa para correr' }, saiote: { n: 'Saiote', arte: 'saiote', def: .15, vida: .2, mana: .6, b: ['espirito', 'agil'], d: 'Mais mana' }, grevas: { n: 'Calça de Placas', arte: 'grevas', def: .4, vida: .3, mana: 0, b: ['guarda', 'vigor'], d: 'Muito resistente' } },
+  luvas: { luva: { n: 'Luvas', arte: 'luva', def: .1, vida: .1, mana: 0, b: ['poder', 'agil'], d: 'Mais força nos ataques' }, dedeira: { n: 'Dedeiras', arte: 'dedeira', def: .05, vida: .05, mana: .2, b: ['sorte', 'poder'], d: 'Mais acertos críticos' }, manopla: { n: 'Manoplas', arte: 'manopla', def: .25, vida: .1, mana: 0, b: ['guarda', 'poder'], d: 'Protegem as mãos' } },
+  botas: { bota: { n: 'Botas', arte: 'bota', def: .15, vida: .15, mana: 0, b: ['agil', 'vigor'], d: 'Passo rápido' }, sandalia: { n: 'Sandálias', arte: 'sandalia', def: .05, vida: .1, mana: .4, b: ['espirito', 'agil'], d: 'Leves, ajudam a mana' }, sapatao: { n: 'Botinas de Ferro', arte: 'sapatao', def: .3, vida: .15, mana: 0, b: ['guarda', 'vigor'], d: 'Pesadas e firmes' } },
+  colares: { corrente: { n: 'Corrente', arte: 'corrente', def: 0, vida: .35, mana: 0, b: ['vigor', 'guarda'], d: 'Mais vida' }, contas: { n: 'Colar de Contas', arte: 'contas', def: 0, vida: .1, mana: .8, b: ['espirito', 'sorte'], d: 'Mais mana' }, gola: { n: 'Gargantilha', arte: 'gola', def: 0, vida: .15, mana: .2, b: ['poder', 'sorte'], d: 'Mais dano' } },
+  aneis: { argola: { n: 'Argola', arte: 'argola', b: ['poder', 'agil'], d: 'Para atacar' }, pedra: { n: 'Anel de Pedra', arte: 'pedra', b: ['espirito', 'sorte'], d: 'Para magias e achados' }, sinetinho: { n: 'Anel de Selo', arte: 'selo', b: ['vigor', 'guarda'], d: 'Para resistir' } },
   amuletos: { fita: { n: 'Fita', arte: 'fita', b: ['agil', 'sorte'] }, sinete: { n: 'Sinete', arte: 'sinete', b: ['poder', 'espirito'] }, medalha: { n: 'Medalha', arte: 'medalha', b: ['vigor', 'guarda'] } },
   unicos: {
-    gota: { n: 'Gota Faminta', t: 'amuleto', base: 'medalha', ef: 'fome', d: 'Derrotar um inimigo cura 4% da vida.' },
-    mantocova: { n: 'Mortalha do Coveiro', t: 'armadura', base: 'manto', ef: 'cova', d: 'Uma vez por minuto, sobrevive ao golpe que derrubaria você.' },
+    gota: { n: 'Gota Faminta', t: 'talisma', base: 'medalha', ef: 'fome', d: 'Derrotar um inimigo cura 4% da vida.' },
+    mantocova: { n: 'Mortalha do Coveiro', t: 'manto', base: 'manto', ef: 'cova', d: 'Uma vez por minuto, sobrevive ao golpe que derrubaria você.' },
     ponteiro: { n: 'Ponteiro Torto', t: 'arma', base: 'adaga', ef: 'dobro', d: 'Um em cada cinco ataques sai em dobro.' },
-    broto: { n: 'Broto Teimoso', t: 'amuleto', base: 'fita', ef: 'broto', d: 'A vida se recupera quatro vezes mais rápido.' },
+    broto: { n: 'Broto Teimoso', t: 'talisma', base: 'fita', ef: 'broto', d: 'A vida se recupera quatro vezes mais rápido.' },
     lente: { n: 'Lente Caída', t: 'arma', base: 'luneta', ef: 'mira', d: 'Mais 20% de chance de acerto crítico.' },
-    placa: { n: 'Placa da Errata', t: 'armadura', base: 'capadura', ef: 'revide', d: 'Levar dano solta um anel de projéteis.' },
+    placa: { n: 'Placa da Errata', t: 'manto', base: 'capadura', ef: 'revide', d: 'Levar dano solta um anel de projéteis.' },
     virapagina: { n: 'Vira-Página', t: 'arma', base: 'cajado', ef: 'dobro', d: 'Arrancado da Rasura. Um em cada cinco ataques sai em dobro.' },
+    coroalata: { n: 'Coroa de Lata', t: 'talisma', base: 'medalha', ef: 'revide', d: 'Levar dano solta um anel de projéteis.' },
+    dedal: { n: 'Dedal da Vovó', t: 'talisma', base: 'sinete', ef: 'mira', d: 'Mais 20% de chance de acerto crítico.' },
+    escama: { n: 'Escama Dourada', t: 'manto', base: 'casaco', ef: 'broto', d: 'A vida se recupera quatro vezes mais rápido.' },
+    cetro: { n: 'Cetro de Tinta Fria', t: 'arma', base: 'carimbo', ef: 'fome', d: 'Derrotar um inimigo cura 4% da vida.' },
   },
   pets: {
     gotinha: { n: 'Gotinha', arte: 'p_gota', cor: '#5a63c9', dom: 'ataque', valor: 1, d: 'Atira no inimigo mais próximo.' },
@@ -104,9 +177,26 @@ const DADOS = {
     tartaruga: { n: 'Tartaruga Encadernada', arte: 'p_tartaruga', cor: '#4a9a6a', dom: 'escudo', valor: 1, d: 'Engole projéteis que chegam perto.' },
     relogito: { n: 'Relogito', arte: 'p_relogio', cor: '#d29a35', dom: 'pressa', valor: 1, d: 'Suas magias voltam mais rápido.' },
     estrelim: { n: 'Estrelim', arte: 'p_estrela', cor: '#7a86ee', dom: 'ataque', valor: 1.6, d: 'Raro. Solta estrelas que perseguem.' },
+    // míticos: monta diz como carregam você depois de evoluir (voo ou chao); evo é o nome da forma final
+    dragao: { n: 'Dragão de Pergaminho', arte: 'p_dragao', cor: '#d5473a', dom: 'fogo', valor: 1, monta: 'voo', evo: 'Grande Dragão de Pergaminho', d: 'Mítico. Cospe fogo nos inimigos. No nível máximo cresce, e você voa montado nele.' },
+    rendeira: { n: 'Aranha Rendeira', arte: 'p_aranha', cor: '#7a4fc0', dom: 'aranhas', valor: 1, monta: 'chao', evo: 'Rainha Rendeira', d: 'Mítica. Solta aranhinhas que atacam os inimigos. No nível máximo vira gigante, e você monta nela.' },
+    fenix: { n: 'Fênix de Rascunho', arte: 'p_fenix', cor: '#f0592a', dom: 'renasce', valor: 1, monta: 'voo', evo: 'Fênix do Último Verso', d: 'Mítica. Quando você cai, ela traz você de volta na hora, e deixa você mais forte enquanto está junto. No nível máximo, você voa montado nela.' },
+    serpente: { n: 'Serpente das Margens', arte: 'p_cobra', cor: '#3f9a4a', dom: 'veneno', valor: 1, monta: 'chao', evo: 'Grande Serpente das Margens', d: 'Mítica. Cospe um veneno que acumula. No nível máximo vira gigante, e vocês dois mergulham para baixo do chão.' },
+    besouro: { n: 'Besouro Forja', arte: 'p_besouro', cor: '#b5522c', dom: 'forja', valor: 1, monta: 'chao', evo: 'Grande Besouro Forja', d: 'Mítico. Carrega uma forja acesa, colhe árvores, pedras e minérios sozinho e acelera as suas maestrias. No nível máximo, você monta nele.' },
   },
 };
-const DONS = [['ataque', 'Ataca'], ['cura', 'Cura'], ['mana', 'Dá mana'], ['faro', 'Acha tesouros'], ['escudo', 'Bloqueia projéteis'], ['pressa', 'Apressa magias']];
+// Equipamento: cada tipo tem um nome, a lista de modelos em DADOS e os espaços onde cabe.
+const PECAS = {
+  arma: { n: 'Arma', pl: 'Armas', l: 'armas', em: ['arma'] }, chapeu: { n: 'Chapéu', pl: 'Chapéus', l: 'chapeus', em: ['chapeu'] }, manto: { n: 'Manto', pl: 'Mantos', l: 'armaduras', em: ['manto'] },
+  calca: { n: 'Calça', pl: 'Calças', l: 'calcas', em: ['calca'] }, luvas: { n: 'Luvas', pl: 'Luvas', l: 'luvas', em: ['luvas'] }, botas: { n: 'Botas', pl: 'Botas', l: 'botas', em: ['botas'] },
+  colar: { n: 'Colar', pl: 'Colares', l: 'colares', em: ['colar'] }, talisma: { n: 'Talismã', pl: 'Talismãs', l: 'amuletos', em: ['talisma'] }, anel: { n: 'Anel', pl: 'Anéis', l: 'aneis', em: ['anel1', 'anel2', 'anel3'] },
+};
+const SLOT = Object.fromEntries(Object.entries(PECAS).flatMap(([t, p]) => p.em.map((s, i) => [s, p.em.length > 1 ? `${p.n} ${i + 1}` : p.n])));
+const TIPO_DE = Object.fromEntries(Object.entries(PECAS).flatMap(([t, p]) => p.em.map(s => [s, t])));
+const ANTIGO = { armadura: 'manto', amuleto: 'talisma' }; // nomes usados antes dos onze espaços; jogos salvos ainda trazem
+const DONS = [['ataque', 'Ataca'], ['cura', 'Cura'], ['mana', 'Dá mana'], ['faro', 'Acha tesouros'], ['escudo', 'Bloqueia projéteis'], ['pressa', 'Apressa magias'], ['fogo', 'Cospe fogo'], ['aranhas', 'Solta aranhinhas'], ['renasce', 'Revive e fortalece você'], ['veneno', 'Veneno e mergulho'], ['forja', 'Forja, colhe e ensina']];
+for (const p of Object.values(DADOS.pets)) { p.monta ||= ''; p.evo ||= ''; }
+const MONTAS = [['', 'Não evolui'], ['chao', 'Montaria que anda'], ['voo', 'Montaria que voa']];
 const ATAQUES = [['eco', 'Tiro com eco'], ['corte', 'Golpe que apaga projéteis'], ['costela', 'Costela que volta'], ['raio', 'Raio que salta'], ['estrela', 'Estrela perseguidora'], ['letra', 'Letras que formam palavras']];
 const TIPOS_AT = [['mira', 'Mirado'], ['leque', 'Leque'], ['anel', 'Anel'], ['espiral', 'Espiral'], ['teia', 'Anel que curva'], ['parede', 'Parede com brecha'], ['chuva', 'Chuva no chão'], ['investida', 'Investida'], ['invoca', 'Chama ajudantes']];
 const MOVS = [['segue', 'Persegue'], ['orbita', 'Dá voltas'], ['foge', 'Mantém distância'], ['parado', 'Fica parado'], ['vaga', 'Vaga'], ['pisca', 'Some e reaparece']];
@@ -116,6 +206,7 @@ const PALETA = { cabelo: ['#1f1b24', '#6b2f3a', '#7a4a2a', '#e9a13b', '#c9ced8',
 const PASSOS_HIST = [
   ['Primeiras linhas', 'Derrote 10 criaturas nos Campos de Rascunho', S => S.feitos.mortes, 10],
   ['Rasgo na página', 'Feche um rasgo derrotando o chefe lá dentro', S => S.feitos.rasgos, 1],
-  ['Cinco selos', 'Derrote o guardião de cada região, no fim da estrada', S => Object.keys(S.selos).length, 5],
+  ['Cinco selos', 'Derrote o guardião de cada região do Atlas, no fim da estrada', S => selosDe('atlas'), 5],
   ['A Última Página', 'Entre no rasgo negro da cidade e derrote a Rasura', S => S.feitos.final, 1],
+  ['Além da lombada', 'Use o Portão da cidade e siga a missão principal de cada reino', S => Object.keys(S.selos).length - selosDe('atlas'), 12],
 ];
