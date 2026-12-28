@@ -1,0 +1,7 @@
+*.jks
+*.keystore
+android/senha.txt
+*.apk
+*.idsig
+paginas-errantes-pc.html
+__pycache__/
