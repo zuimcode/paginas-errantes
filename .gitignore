@@ -1,6 +1,6 @@
 *.jks
 *.keystore
-android/senha.txt
+senha.txt
 *.apk
 *.idsig
 paginas-errantes-pc.html

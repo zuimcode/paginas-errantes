@@ -15,3 +15,8 @@ Abra `web/index.html` no navegador, ou monte a versão de PC acima.
 ## Fontes
 
 Grenze Gotisch e Atkinson Hyperlegible, sob a SIL Open Font License 1.1. As licenças estão em `web/fontes/`.
+
+## Outros jogos neste repositório
+
+- [`grimorio/`](grimorio/): RPG de texto por turnos narrado por IA, para Android.
+- [`reino-de-cinza/`](reino-de-cinza/): RPG 2D por turnos em pixel art, para Android.
