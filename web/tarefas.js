@@ -34,7 +34,7 @@ function acusar(a, volta) {
 }
 // botões a mais na conversa: perguntar sobre o mistério, dizer quem foi, comprar do mercador
 function assuntos(q, volta) {
-  const l = [], lj = W.npcs[q.id].loja; if (lj && J.m.paz) l.push(bt(`Ver: ${NOMES_LOJA[lj]}`, () => { soltaPausa(); servico(lj); }, '.pri')); if (W.npcs[q.id].anda === 'mercador') l.push(bt('Ver mercadorias', () => { soltaPausa(); servico('mercador'); }, '.pri'));
+  const l = [lembranca(q, volta)], lj = W.npcs[q.id].loja; if (lj && J.m.paz) l.push(bt(`Ver: ${NOMES_LOJA[lj]}`, () => { soltaPausa(); servico(lj); }, '.pri')); if (W.npcs[q.id].anda === 'mercador') l.push(bt('Ver mercadorias', () => { soltaPausa(); servico('mercador'); }, '.pri'));
   for (const a of S.miss.at) { const M = missao(a); if (M.tipo !== 'misterio') continue; const c = caso(a), diz = t => telaPausa(h('div.lin', null, h('div.casa.npc', { c: '#5fe0d0' }, rosto(W.npcs[q.id].v)), h('h2', null, W.npcs[q.id].n)), h('p', null, `"${t}"`), bt('Voltar', volta, '.pri'));
     if (q.id === c.testemunha && !(a.n & 4)) l.push(bt(`Perguntar sobre ${M.quem}`, () => achouPista(a, 2), '.pri')); else if (c.sus.includes(q.id) && q.id !== M.npc) l.push(bt(`Perguntar sobre ${M.quem}`, () => diz(sorteio(q.id === c.inocente ? ['Eu nem saí de casa! Pergunte por aí.', 'Dormi cedo. Tenho testemunha, viu?'] : ['Eu? Que ideia! Estava… contando nuvens.', 'Não sei de nada. E, se soubesse, também não saberia.', 'Por que todo mundo olha para mim?'])), '.sec')); }
   return l;
@@ -42,7 +42,7 @@ function assuntos(q, volta) {
 
 /* cena */
 function trilha(id, M, n) { // pontos espalhados pela região, sempre em lugar aberto
-  const l = regioesDe(reinoDaMissao(M)), base = l.indexOf(M.reg) * J.m.faixa, k = id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1) + id.length, pts = []; for (let i = 0; i < n; i++) { const h1 = hash(k, i, S.semente), h2 = hash(i, k, S.semente + 3), y = Math.round(CID.y - 6 - base - J.m.faixa * (.14 + .62 * (i + .2 + h2 * .6) / n)), x = lim(estradaX(J.m.s, y) + (i % 2 ? 1 : -1) * (8 + h1 * 16 | 0), 12, LARG - 12); pts.push(livre(x * T + 8, y * T + 8, 80)); } return pts;
+  const l = regioesDe(reinoDaMissao(M)), i0 = l.indexOf(M.reg), via = viaMissao(id), k = id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1) + id.length, pts = []; for (let i = 0; i < n; i++) { const h1 = hash(k, i, S.semente), h2 = hash(i, k, S.semente + 3), { x, y } = viaP(J.m.s, via, distAnel(J.m, i0, .14 + .62 * (i + .2 + h2 * .6) / n), (i % 2 ? 1 : -1) * (8 + h1 * 16 | 0)); pts.push(livre(x * T + 8, y * T + 8, 80)); } return pts;
 }
 function prepararNova(a, M) {
   a.pego = false; if (M.tipo === 'misterio') { a.pts = trilha(a.id, M, 2); a.pt = a.pts[0]; return; } if (M.tipo === 'cacada') { a.pts = trilha(a.id, M, rastros(M)); a.pt = a.pts[Math.min(a.n, a.pts.length - 1)]; return; } a.pt = pontoMissao(a.id, M); if (M.tipo === 'obra') return;

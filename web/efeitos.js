@@ -69,7 +69,7 @@ function impacto(e, mult, crit, o) {
 // Sai do livro a cada ataque comum.
 function disparo(a) {
   const p = J.p, x = p.x + Math.cos(a) * 11, y = p.y - 3 + Math.sin(a) * 11, t = tipoLivro(G()); p.livG = Math.max(p.livG || 0, .35);
-  if (t === 'relogio') { fx('luz', x, y, { t: .6, v: .14, cor: '#5fe0cf' }); fx('anel', x, y, { t: 8, v: .18, cor: '#e8b04a' }); jorro('grao', x, y, 2, 80, { dir: a, abre: .5, cor: OURO, v: .3 }); }
+  if (TEMA[t]) return disparoMg(t, x, y, a); if (t === 'relogio') { fx('luz', x, y, { t: .6, v: .14, cor: '#5fe0cf' }); fx('anel', x, y, { t: 8, v: .18, cor: '#e8b04a' }); jorro('grao', x, y, 2, 80, { dir: a, abre: .5, cor: OURO, v: .3 }); }
   else if (t === 'ferro') jorro('poeira', x, y + 5, 2, 45, { dir: a, abre: .9, cor: '#c9cfdd', v: .35, t: .7 });
   else if (t === 'costelas') jorro('poeira', x, y, 2, 40, { dir: a, abre: .7, cor: '#e6d8b4', v: .3, t: .6 });
   else if (t === 'vitral') { fx('luz', x, y, { t: .8, v: .13, cor: '#ffe27a' }); fx('clarao', x, y, { t: 9, v: .12, cor: '#ffd23f', a }); }
@@ -78,7 +78,7 @@ function disparo(a) {
 }
 // Rastro dos seus projéteis, um pouco a cada passo.
 function rastroTiro(b, dt) {
-  if ((b.rt = (b.rt || 0) - dt) > 0 || !b.forma || b.fixo != null) return; b.rt = cheio() ? .035 : .12; const o = { vx: b.vx * .08, vy: b.vy * .08 };
+  if ((b.rt = (b.rt || 0) - dt) > 0 || !b.forma || b.fixo != null) return; b.rt = cheio() ? .035 : .12; const o = { vx: b.vx * .08, vy: b.vy * .08 }; if (b.tema) return rastroMg(b);
   if (b.forma === 'ponteiro') fx('grao', b.x + entre(-2, 2), b.y + entre(-2, 2), { ...o, cor: sorteio(OURO), v: .3, g: 50, t: .8 }); else if (b.forma === 'osso') fx(b.tam ? 'poeira' : 'grao', b.x + entre(-3, 3), b.y + entre(-3, 3), { ...o, cor: '#e6d8b4', v: .3, t: b.tam ? 1.1 : .8 });
   else if (b.forma === 'estrela') fx('grao', b.x, b.y, { ...o, cor: sorteio(['#ffffff', '#cdd3ff', '#fff2a8']), v: .32, t: .7 }); else if (b.forma === 'letra') fx('tinta', b.x + entre(-1, 1), b.y + entre(-1, 1), { cor: b.palavra ? b.cor : '#4b5a7a', v: .26, t: b.palavra ? .8 : .5 }); else if (b.forma === 'lua') { jorro('risco', b.x, b.y, 2, 90, { cor: FAISCAS, v: .25 }); fx('poeira', b.x, b.y, { cor: '#c9cfdd', v: .35 }); }
 }

@@ -55,7 +55,7 @@ function desenhaLivro(q, alt) {
   else if (tipo === 'vitral') { q.save(); q.translate(x, y); q.rotate(t * .4); q.globalAlpha *= .3 + br * .4; for (let i = 0; i < 6; i++) { q.rotate(TAU / 6); q.fillStyle = VIDROS[i]; q.beginPath(); q.moveTo(0, 0); q.lineTo(-3, -16 - br * 12); q.lineTo(3, -16 - br * 12); q.fill(); } q.restore(); }
   else if (tipo === 'obsidiana') { if (emColapso()) return; lascasDoLivro(q, x, y, br); }
   else if (br > 0) { q.save(); q.globalAlpha *= br * .5; q.fillStyle = mistura(C, '#ffffff', .4); q.beginPath(); q.arc(x, y, 15, 0, TAU); q.fill(); q.restore(); }
-  const c = livro(g, quadroLivro(t * (1 + (br > 0 ? 1 : 0)))); q.drawImage(c, x - 16 * e, y - 15 * e, 32 * e, 30 * e);
+  const c = livro(g, quadroLivro(t * (1 + (br > 0 ? 1 : 0)))); q.drawImage(c, x - 16 * e, y - 15 * e, 32 * e, 30 * e); pedraDoLivro(q, x, y, e, br);
   if (tipo === 'pergaminho') for (let i = 0; i < 4; i++) { const k = (t * .45 + i / 4) % 1; q.save(); q.globalAlpha *= Math.sin(k * Math.PI); J.des.rot('AÇOVERSI'[(i * 3 + Math.floor(t * .45 + i / 4)) % 8], x + Math.sin(k * 5 + i * 2) * 5 + (i - 1.5) * 4, y - 5 - k * 15, mistura(C, '#ffffff', .6), 6.5); q.restore(); }
   else if (tipo === 'mapa') for (let i = 0; i < 3; i++) { const a = t * 1.6 + i * TAU / 3, sx = x + Math.cos(a) * 13, sy = y + Math.sin(a) * 7; q.fillStyle = TINTA; estrelaPt(q, sx, sy, 2.8, a); q.fill(); q.fillStyle = '#fff2a8'; estrelaPt(q, sx, sy, 1.9, a); q.fill(); }
 }
@@ -70,6 +70,7 @@ function anelGrimorio(q, tipo, x, y, r, giro, cor, l = 1.4) {
   else if (tipo === 'mapa') { const P = Array.from({ length: 9 }, (_, i) => em(giro + i * TAU / 9, i % 2 ? .74 : 1)); P.forEach((a, i) => { risco(a, P[(i + 1) % 9], TINTA, l + 1.4); risco(a, P[(i + 1) % 9], '#cdd3ff', l * .7); }); for (const a of P) { q.fillStyle = TINTA; estrelaPt(q, ...a, l * 3 + 1.4, giro); q.fill(); q.fillStyle = '#ffffff'; estrelaPt(q, ...a, l * 3, giro); q.fill(); } }
   else if (tipo === 'pergaminho') { const s = 'VERSO·TINTA·PÁGINA·', n = s.length, t = lim(r * .3, 5, 12); volta(.78, cor, l * .7); for (let i = 0; i < n; i++) { const [a, b] = em(giro + i * TAU / n); J.des.rot(s[i], a, b + t * .35, mistura(cor, '#ffffff', .6), t); } }
   else if (tipo === 'obsidiana') ANEL_RUPTURA(q, x, y, r, giro, l);
+  else if (ANEL_LIVRO[tipo]) ANEL_LIVRO[tipo](q, x, y, r, giro, cor, l);
   else { volta(1, TINTA, l + 1.6); volta(1, cor, l); }
 }
 const seloMagia = () => { J.p.livG = 1; zona({ tipo: 'selo', segue: true, r: 25, dur: .75, livro: tipoLivro(G()) }); };

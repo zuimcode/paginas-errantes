@@ -6,7 +6,7 @@ const FORMAS = {}, CAMPOS_FORMA = { fnivel: 250, fdur: 40, fforca: 1, fvel: 25, 
 const defForma = g => FORMAS[g.forma], temForma = () => !!defForma(G()) && (S.nivel >= G().fnivel || S.adm.tudo), emForma = k => J.f.t > 0 && (!k || J.f.forma === k), emColapso = () => emForma('colapso'), formaAtiva = () => J.f.t > 0 ? FORMAS[J.f.forma] : null;
 const bonusForma = (k, base = 1) => { const f = formaAtiva(); return f ? base + (f[k] || 0) * (k === 'ritmo' || k === 'alcance' ? 1 : G().fforca) : base; };
 const danoForma = () => bonusForma('dano'), ritmoForma = () => bonusForma('ritmo'), alcForma = () => bonusForma('alcance'), velForma = () => J.f.t > 0 ? 1 + G().fvel / 100 : 1, defesaForma = d => { const f = formaAtiva(); return f?.def ? d * Math.max(.15, 1 - f.def * G().fforca) : d; };
-const lentoForma = e => emForma('horazero') ? e?.chefe ? .5 : .22 : 1;
+const lentoForma = e => e?.lento > J.t ? .15 : emForma('horazero') ? e?.chefe ? .5 : .22 : lentoInata(e);
 const textoForma = g => { const f = defForma(g); return f ? `${f.enche || 'Encha a barra lutando.'} Por ${mil(g.fdur)} segundos: ${f.faz}. ${[`+${mil(Math.round(100 * (f.dano || 0) * g.fforca))}% de dano`, `+${mil(g.fvel)}% de velocidade`, f.def && `${mil(Math.min(85, Math.round(100 * f.def * g.fforca)))}% menos dano recebido`].filter(Boolean).join(', ')}. Funciona junto com o poder da raça.` : ''; };
 // Chamado a cada golpe seu que acerta.
 function formaAcerto(e, mult, o) {
@@ -25,7 +25,7 @@ function transformar() {
   golpeForma(p.x, p.y, 90, 3, { empurra: 45 }); F.comeca?.(p, f); Som.toca('transforma'); letreiro(g.fnome, F.frase);
 }
 const formaAtaque = (a, d) => formaAtiva()?.ataque?.(a, d, J.f), formaMagia = (m, a) => formaAtiva()?.magia?.(m, a, J.f, J.p), formaMorte = e => formaAtiva()?.morte?.(e, J.f);
-const rostoForma = v => ({ ...v, corpo: J.f.forma, q: J.t * 3 % 1 < .5 ? 1 : 2, ...formaAtiva().cores }), auraForma = (q, frente) => S.ver.forma !== false && formaAtiva()?.aura(q, frente, J.p, J.t, J.f.t < 3 && Math.sin(J.t * 16) > 0);
+const rostoForma = v => ({ ...v, corpo: J.f.forma, q: J.t * 3 % 1 < .5 ? 1 : 2, ...formaAtiva().cores }), auraForma = (q, frente) => { if (S.ver.forma === false || !formaAtiva()) return; q.save(); formaAtiva().aura(q, frente, J.p, J.t, J.f.t < 3 && Math.sin(J.t * 16) > 0); q.restore(); };
 // Luzes do corpo: pontos espalhados pelo tronco, pernas e cabelo, e os olhos.
 const PONTOS = [[5, 11], [6, 12], [6, 13], [7, 14], [9, 11], [10, 12], [9, 14], [8, 15], [5, 16], [5, 18], [10, 17], [3, 13], [12, 12], [6, 1], [7, 2], [10, 2], [4, 3]], olhos = (r, lado, cor) => { if (lado !== 'cima') for (const x of lado === 'lado' ? [8, 11] : [6, 9]) r(x, 6, 1, 2, cor); };
 const inimigosPerto = (r, n) => perto(J.p.x, J.p.y, r).filter(e => !(e.nasce > 0) && !e.morto).sort((a, b) => dist(a, J.p) - dist(b, J.p)).slice(0, n);

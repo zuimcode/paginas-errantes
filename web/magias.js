@@ -4,11 +4,11 @@ const zona = o => { J.zonas.push({ t: 0, dur: 1, r: 20, cada: 0, prox: 0, cor: G
 const perto = (x, y, r) => J.ini.filter(e => !e.fora && (e.x - x) ** 2 + (e.y - y) ** 2 < (r + e.r) ** 2);
 const apagar = (x, y, r) => { let n = 0; for (const b of J.t2) if (!b.fim && (b.x - x) ** 2 + (b.y - y) ** 2 < (r + b.r) ** 2) { b.fim = true; n++; faisca(b.x, b.y, '#fbf7ea', 2); } return n; };
 const ganhaMana = n => { S.mp = Math.min(mpMax(), S.mp + n * alem(S.nivel, .01)); };
-const curar = (n, q = true) => { const a = S.hp; S.hp = Math.min(hpMax(), S.hp + n); if (q && S.hp - a >= 1) numero(J.p.x, J.p.y - 16, '+' + mil(S.hp - a), '#4fd07a'); };
+const curar = (n, q = true) => { if (J.m?.torre && temVento('ferida')) n *= .5; const a = S.hp; S.hp = Math.min(hpMax(), S.hp + n); if (q && S.hp - a >= 1) numero(J.p.x, J.p.y - 16, '+' + mil(S.hp - a), '#4fd07a'); };
 const mirado = (a, e, d) => e ? { x: e.x, y: e.y } : { x: J.p.x + Math.cos(a) * d, y: J.p.y + Math.sin(a) * d };
 const ferirArea = (x, y, r, d, o) => { const l = perto(x, y, r * (J.ampl || 1)); for (const e of l) ferir(e, d, o); return l; };
 const naLinha = (x, y, a, comp, larg, f) => { const c = Math.cos(a), s = Math.sin(a); for (const e of J.ini) { if (e.fora) continue; const dx = e.x - x, dy = e.y - y, l = dx * c + dy * s; if (l > -e.r && l < comp && Math.abs(-dx * s + dy * c) < larg + e.r) f(e); } };
-const comprimento = (x, y, a, max) => { max *= J.ampl || 1; if (voa()) return max; let d = 0; while (d < max && !TAPA.has(tile(J.m, x + Math.cos(a) * d, y + Math.sin(a) * d))) d += 6; return d; };
+const comprimento = (x, y, a, max) => { max *= J.ampl || 1; if (voa() && ceuAberto()) return max; const l = voa() ? barraVoo() : TAPA; let d = 0; while (d < max && !l.has(tile(J.m, x + Math.cos(a) * d, y + Math.sin(a) * d))) d += 6; return d; };
 const aliado = o => { J.aliados.push({ x: J.p.x + entre(-14, 14), y: J.p.y + entre(-14, 14), t: 0, cd: .4, ...o }); };
 const saltar = (a, dist) => { const p = J.p, passos = dist / 4 | 0; for (let i = 0; i < passos; i++) { const x = p.x + Math.cos(a) * 4, y = p.y + Math.sin(a) * 4; if (bate(x, y, 4)) break; p.x = x; p.y = y; } };
 
@@ -55,18 +55,21 @@ const ordem = t => { zona({ tipo: 'grito', texto: t, segue: true, r: 100, dur: 1
 function usarMagia(i) {
   const m = G().magias[i], p = J.p; if (!m || J.pausa || p.morto || p.fundo > 0) return;
   if (!magiaAberta(i)) { Som.toca('erro'); return toast(`${m.n} se abre no nível ${CAPITULOS[i]}.`); }
-  if (p.cd[i] > 0) return; const sangue = J.r.forma === 'demonio' && !S.adm.manaInf, custoVida = sangue ? hpMax() * Math.min(.3, custoMagia(m) / mpMax() * .4) : 0; if (sangue ? S.hp <= custoVida + 1 : S.mp < custoMagia(m) && !S.adm.manaInf) { Som.toca('erro'); return toast(sangue ? 'Vida insuficiente para esta magia.' : 'Mana insuficiente.'); }
-  const antes = S.mp; if (sangue) S.hp -= custoVida; else if (!S.adm.manaInf) S.mp -= custoMagia(m); const pet = petAtivo();
-  p.cd[i] = S.adm.semEspera ? 0 : m.cd * (pet && petEsp(pet).dom === 'pressa' ? Math.max(.5, 1 - .1 * petForca(pet)) : 1) * (dom('elfo') ? .8 : 1);
-  const e = alvo(170), a = mira(e), A = { x: p.x, y: p.y, rastro: J.rastro }; Som.toca('magia'); seloMagia(); J.ampl = dom('elfo') ? 1.2 : 1; try { ACOES[m.a][1](m, a, e, antes); } finally { J.ampl = 1; } conjura(m, i, a, A); formaMagia(m, a);
+  if (J.mq.apaga?.has(i)) { Som.toca('erro'); return toast('Esta magia foi apagada. Junte as letras no chão.'); }
+  if (p.esferas && m.a === 'mg_roubahora') return desligaEsferas(); if (p.parada && m.a === 'mg_horaparada') return desligaZona();
+  if (p.cd[i] > 0) return; const sangue = (J.r.forma === 'demonio' || pagaSangue(m)) && !manaLivre(), custoVida = sangue ? hpMax() * Math.min(.3, custoMagia(m) / mpMax() * .4) : 0; if (sangue ? S.hp <= custoVida + 1 : S.mp < custoMagia(m) && !manaLivre()) { Som.toca('erro'); return toast(sangue ? 'Vida insuficiente para esta magia.' : 'Mana insuficiente.'); }
+  const antes = S.mp; if (sangue) S.hp -= custoVida; else if (!manaLivre()) S.mp -= custoMagia(m); const pet = petCom('pressa');
+  p.cd[i] = S.adm.semEspera ? 0 : m.cd * (pet ? Math.max(.5, 1 - .1 * petForca(pet)) : 1) * (dom('elfo') ? .8 : 1) * recargaTp(m);
+  const mg = mutGrim(); if (mg) { if (mg.ataque === 'verso') { p.rima = i > (p.ultSlot ?? 9) ? Math.min(5, (p.rima || 0) + 1) : 0; p.rimaT = 9; } p.ultSlot = i; } const e = alvo(170), a = mira(e), A = { x: p.x, y: p.y, rastro: J.rastro }; Som.toca('magia'); seloMagia(); J.ampl = dom('elfo') ? 1.2 : 1; try { ACOES[m.a][1](m, a, e, antes); } finally { J.ampl = 1; } if (mg && m.a !== 'mg_refrao') p.ultMg = m; conjura(m, i, a, A); formaMagia(m, a); inataMagia(m, i, e, antes);
 }
 
 /* ataque comum de cada grimório */
 const FRASES = [['FOGO', e => { e.fogo = 3; }], ['GELO', e => { e.frio = 2.5; }], ['RAIO', null]];
-function tiro(o) { const p = J.p, v = o.v ?? 150; J.t1.push({ x: p.x, y: p.y - 3, r: 4, vida: .8, fura: 0, cor: G().cor, forma: 'gota', t: 0, hits: new Set(), alto: voa() && J.m.tipo === 'mundo', ...o, vx: Math.cos(o.a) * v, vy: Math.sin(o.a) * v }); }
+function tiro(o) { const p = J.p, v = o.v ?? 150; J.t1.push({ x: p.x, y: p.y - 3, r: 4, vida: .8, fura: 0, cor: G().cor, forma: 'gota', t: 0, hits: new Set(), alto: tiroAlto(), ...o, vx: Math.cos(o.a) * v, vy: Math.sin(o.a) * v }); }
 function atacar(a, eco = 1) {
   const g = G(), A = arma(), n = 1 + int(A.extra), d = g.dano * eco, alc = g.alcance * A.alcance * (dom('elfo') ? 1.2 : 1) * alcForma(), p = J.p, leque = (k, abre, f) => { for (let i = 0; i < k; i++) f(a + (i - (k - 1) / 2) * abre); }; disparo(a); formaAtaque(a, d);
-  if (g.ataque === 'corte') {
+  if (ATAQUE_MUT[g.ataque]) ATAQUE_MUT[g.ataque](a, d, alc, n, leque, eco);
+  else if (g.ataque === 'corte') {
     const R = alc * (1 + (n - 1) * .18), apagados = J.t2.filter(b => !b.fim && Math.hypot(b.x - p.x, b.y - p.y) < R + b.r && Math.abs(dAng(Math.atan2(b.y - p.y, b.x - p.x), a)) < 1.25); for (const b of apagados) { b.fim = true; faisca(b.x, b.y, '#fbf7ea', 2); } ganhaMana(apagados.length * 2.5);
     for (const e of perto(p.x, p.y, R)) if (Math.abs(dAng(Math.atan2(e.y - p.y, e.x - p.x), a)) < 1.3 || Math.hypot(e.x - p.x, e.y - p.y) < e.r + 8) ferir(e, d, { empurra: 9 }); for (const l of [.45, .9]) baterCenario(p.x + Math.cos(a) * R * l, p.y + 3 + Math.sin(a) * R * l); zona({ tipo: 'corte', segue: true, a, r: R, dur: .17, lado: J.p.lado2 = -(J.p.lado2 || 1), cor: '#eef1fb' }); Som.toca('corte');
   } else if (g.ataque === 'lamina') golpeLamina(a, d, alc, n);

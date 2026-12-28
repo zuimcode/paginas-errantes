@@ -24,21 +24,21 @@ Object.assign(DADOS, {
   receitas: {
     pvida: { n: 'Poções de vida', faz: 'vida', base: '', rar: 0, q: 3, ouro: 0, p: { folha: 3, tinta: 1 } },
     pmana: { n: 'Poções de mana', faz: 'mana', base: '', rar: 0, q: 3, ouro: 0, p: { tinta: 3, asa: 1 } },
-    pena: { n: 'Pena Rara', faz: 'arma', base: 'pena', rar: 2, q: 1, ouro: 80, p: { asa: 12, tinta: 12 } },
-    adaga: { n: 'Corta-papel Raro', faz: 'arma', base: 'adaga', rar: 2, q: 1, ouro: 120, p: { osso: 8, sal: 8, pagina: 4 } },
-    cajado: { n: 'Cajado Raro', faz: 'arma', base: 'cajado', rar: 2, q: 1, ouro: 160, p: { folha: 14, brasa: 8 } },
-    carimbo: { n: 'Carimbo Raro', faz: 'arma', base: 'carimbo', rar: 2, q: 1, ouro: 160, p: { mola: 6, brasa: 8, tinta: 10 } },
-    luneta: { n: 'Luneta Rara', faz: 'arma', base: 'luneta', rar: 2, q: 1, ouro: 160, p: { sal: 12, mola: 5 } },
+    pena: { n: 'Quartzo Raro', faz: 'arma', base: 'pena', rar: 2, q: 1, ouro: 80, p: { asa: 12, tinta: 12 } },
+    adaga: { n: 'Ágata Rara', faz: 'arma', base: 'adaga', rar: 2, q: 1, ouro: 120, p: { osso: 8, sal: 8, pagina: 4 } },
+    cajado: { n: 'Turmalina Rara', faz: 'arma', base: 'cajado', rar: 2, q: 1, ouro: 160, p: { folha: 14, brasa: 8 } },
+    carimbo: { n: 'Basalto Raro', faz: 'arma', base: 'carimbo', rar: 2, q: 1, ouro: 160, p: { mola: 6, brasa: 8, tinta: 10 } },
+    luneta: { n: 'Opala Rara', faz: 'arma', base: 'luneta', rar: 2, q: 1, ouro: 160, p: { sal: 12, mola: 5 } },
     manto: { n: 'Manto Raro', faz: 'manto', base: 'manto', rar: 2, q: 1, ouro: 140, p: { asa: 10, pano: 8 } },
     casaco: { n: 'Casaco Raro', faz: 'manto', base: 'casaco', rar: 2, q: 1, ouro: 80, p: { pagina: 6, folha: 12 } },
     capadura: { n: 'Capa Dura Rara', faz: 'manto', base: 'capadura', rar: 2, q: 1, ouro: 160, p: { osso: 10, pagina: 8, sal: 6 } },
     fita: { n: 'Fita Rara', faz: 'talisma', base: 'fita', rar: 2, q: 1, ouro: 200, p: { linha: 8, asa: 8 } },
     sinete: { n: 'Sinete Raro', faz: 'talisma', base: 'sinete', rar: 2, q: 1, ouro: 200, p: { brasa: 8, tinta: 16 } },
     medalha: { n: 'Medalha Rara', faz: 'talisma', base: 'medalha', rar: 2, q: 1, ouro: 200, p: { lata: 8, osso: 6 } },
-    armaep: { n: 'Arma Épica', faz: 'arma', base: '', rar: 3, q: 1, ouro: 1500, p: { nucleo: 3, lata: 12, linha: 12 } },
+    armaep: { n: 'Pedra Mágica Épica', faz: 'arma', base: '', rar: 3, q: 1, ouro: 1500, p: { nucleo: 3, lata: 12, linha: 12 } },
     armadep: { n: 'Manto Épico', faz: 'manto', base: '', rar: 3, q: 1, ouro: 1500, p: { nucleo: 3, pelo: 12, po: 16 } },
     amulep: { n: 'Talismã Épico', faz: 'talisma', base: '', rar: 3, q: 1, ouro: 2500, p: { nucleo: 4, orvalho: 14 } },
-    armalen: { n: 'Arma Lendária', faz: 'arma', base: '', rar: 4, q: 1, ouro: 20000, p: { nucleo: 10, ferro: 25, lasca: 25 } },
+    armalen: { n: 'Pedra Mágica Lendária', faz: 'arma', base: '', rar: 4, q: 1, ouro: 20000, p: { nucleo: 10, ferro: 25, lasca: 25 } },
     armadlen: { n: 'Manto Lendário', faz: 'manto', base: '', rar: 4, q: 1, ouro: 20000, p: { nucleo: 10, ferro: 30, orvalho: 25 } },
     chapeur: { n: 'Chapéu Raro', faz: 'chapeu', base: '', rar: 2, q: 1, ouro: 120, p: { pano: 6, folha: 10 } },
     chapeue: { n: 'Chapéu Épico', faz: 'chapeu', base: '', rar: 3, q: 1, ouro: 1500, p: { nucleo: 2, linha: 14, asa: 20 } },
@@ -129,4 +129,4 @@ const TIPOS_MISSAO = [['matar', 'Derrotar criaturas'], ['trazer', 'Trazer materi
 const FAZ_RECEITA = [...Object.entries(PECAS).map(([t, p]) => [t, p.n]), ['vida', 'Poções de vida'], ['mana', 'Poções de mana'], ['ovo', 'Ovo de pet'], ['mitico', 'Ovo mítico']];
 const VESTE = { ...Object.fromEntries(Object.entries(PECAS).map(([t, p]) => [t, p.em.length > 1 ? p.pl : p.n])), mochila: 'Mochila', raca: 'Raça' };
 // efeitos que cada um pode esconder; não mudam bônus nem poderes
-const EFEITOS_VER = { livro: 'Grimório', aura: 'Aura', titulo: 'Título', conj: 'Conjunto mítico', forma: 'Transformação', asas: 'Asas e brilho da raça', golpes: 'Luzes e faíscas dos golpes' };
+const EFEITOS_VER = { livro: 'Grimório', espirito: 'Espírito', aura: 'Aura', titulo: 'Título', nome: 'Nome', conj: 'Conjunto mítico', forma: 'Transformação', asas: 'Asas e brilho da raça', inata: 'Habilidade inata', golpes: 'Luzes e faíscas dos golpes' };

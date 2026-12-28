@@ -9,42 +9,56 @@ const sorteio = l => l[Math.random() * l.length | 0];
 const entre = (a, b) => a + Math.random() * (b - a);
 const corOk = (c, d = '#888888') => /^#[0-9a-f]{6}$/i.test(c) ? c : d;
 const mil = n => Math.round(n).toLocaleString('pt-BR');
+const curto = n => n < 1e5 ? mil(n) : n < 1e6 ? mil(n / 1e3) + ' mil' : (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: n < 1e7 ? 1 : 0 }) + ' mi'; // números que voam na luta
 for (const e of Object.values(DADOS.inimigos)) e.escala ??= 1;
 let W = clone(DADOS), S = null;
 
 /* tabela por nível */
-const vidaIni = n => 22 + n * 9 + n * n * .12;
-const danoIni = n => 8 + n * 2.5;
+// A partir do 50 a vida e a força esperada vêm destes marcos: [nível, vida do inimigo comum, dano de um golpe do jogador bem equipado].
+// Entre dois marcos o valor cresce suave; mudar um número aqui muda o equilíbrio de toda a faixa.
+const MARCOS_NV = [[50, 772, 520], [75, 2100, 1050], [100, 4100, 1600], [150, 11500, 3500], [250, 40000, 7900], [350, 90000, 13500], [500, 205000, 23500], [750, 440000, 42000], [1000, 720000, 63000], [1500, 1320000, 109000], [2000, 2000000, 155000], [2500, 2650000, 205000]];
+const noMarco = (n, c) => { let i = MARCOS_NV.findIndex(m => n < m[0]); if (i < 1) i = i < 0 ? MARCOS_NV.length - 1 : 1; const a = MARCOS_NV[i - 1], b = MARCOS_NV[i]; return a[c] * Math.pow(b[c] / a[c], Math.log(n / a[0]) / Math.log(b[0] / a[0])); };
+const vidaIni = n => n <= 50 ? 22 + n * 9 + n * n * .12 : noMarco(n, 1);
+const vidaChefe = n => 1 + 1.2 * lim((n - 50) / 200, 0, 1); // chefes aguentam mais nos níveis altos, porque ali todos têm transformação
+const danoIni = n => (8 + n * 2.5) * (1 + .5 * lim((n - 50) / 450, 0, 1));
+// Dano acima do esperado para o nível continua contando, mas cada vez menos: equipamento raro ajuda muito e não apaga a luta.
+const amortece = (d, n) => { const r = n <= 50 ? 60 + n * 9.2 : noMarco(n, 2); return d <= r ? d : r * Math.sqrt(d / r); };
 const xpIni = n => 8 + n * 3;
-const xpProx = n => n <= 50 ? Math.round(40 + n * 30 + n * n * 5) : 14040 + (n - 50) * 96; // depois do 50, cada nível pede de 60 a 35 inimigos do mesmo nível
+const xpProx = n => n <= 25 ? Math.round(40 + n * 30 + n * n * 5) : Math.round(xpIni(n) * (14 + 825 / n)); // depois do 25, cada nível pede de 47 a 14 inimigos do mesmo nível
 const perigoso = nv => nv > S.nivel + Math.max(4, S.nivel * .04);
 // Até o ponto 'livre' o atributo rende tudo; depois rende cada vez menos, chegando no máximo a livre + sobra.
 const curva = (v, sobra, livre = 200) => v <= livre ? v : livre + (v - livre) / (1 + (v - livre) / sobra);
 const alem = (n, taxa) => 1 + Math.max(0, n - 50) * taxa; // crescimento extra depois do nível 50
-const cap = () => Math.max(1, int(W.regras.cap, 1000));
+const cap = () => Math.max(1, int(W.regras.cap, 2500));
 
 /* ficha */
 const usados = () => Object.values(S.eq).filter(Boolean);
 const tem = ef => usados().some(i => i.ef === ef);
 const attr = k => S.attrs[k] + usados().reduce((s, i) => s + num(i.b?.[k]), 0);
 const soma = k => usados().reduce((s, i) => s + num(i[k]), 0);
-const G = () => W.grimorios[S.grim] || Object.values(W.grimorios)[0];
+const G = () => comMutacao(W.grimorios[S.grim] || Object.values(W.grimorios)[0]);
 const arma = () => W.armas[S.eq.arma?.base] || W.armas.pena;
 const hpMax = () => Math.max(1, Math.round((100 + S.nivel * 11 + attr('vigor') * 9 + soma('vida') + num(S.bonus.hp)) * bonus('vida')));
 const mpMax = () => Math.max(1, Math.round((60 + S.nivel * 2 + attr('espirito') * 4 + soma('mana') + num(S.bonus.mp)) * bonus('mana')));
-const danoBase = () => (5 + S.nivel * .5 + num(S.eq.arma?.dano)) * (1 + curva(attr('poder'), 1500) * .015) * arma().dano * S.adm.forca * bonus('dano') * danoRaca() * danoForma();
+const danoBase = () => amortece((5 + S.nivel * .5 + num(S.eq.arma?.dano)) * (1 + curva(attr('poder'), 1500) * .015) * arma().dano * bonus('dano'), S.nivel) * S.adm.forca * danoRaca() * danoForma() * danoMut() * bonusMg();
 const defesa = () => (attr('guarda') * 2 + soma('def')) * bonus('def');
-const reduz = nv => { const d = defesa(); return d / (d + 60 + nv * 8); };
+const reduz = nv => { const d = defesa(), r = d / (d + 60 + nv * 8); return r <= .45 ? r : .45 + (r - .45) * .5; };
 const critico = () => Math.min(.75, .04 + attr('sorte') * .004 + (tem('mira') ? .2 : 0) + num(raca()?.crit) / 100 + bonusExtra('crit'));
-const ritmo = () => G().ritmo * arma().ritmo * (1 + curva(attr('agil'), 150) * .008) * bonus('ritmo') * ritmoForma();
-const passo = () => (64 + Math.min(40, attr('agil') * .4)) * S.adm.vel * bonus('vel') * (J.p?.pressa > 0 ? 1.35 : 1) * (J.p?.fundo > 0 ? 1.45 : 1) * (J.r.forma === 'anjo' ? 1.25 : 1) * velForma() * (montado() ? montaVoa() ? 1.7 : 1.4 : voaRaca() ? 1.35 : 1);
-const petAtivo = () => S.pets.find(p => p.id === S.pet) || null;
+const ritmo = () => G().ritmo * arma().ritmo * (1 + curva(attr('agil'), 150) * .008) * bonus('ritmo') * ritmoForma() * ritmoInata() * ritmoTp();
+const passo = () => (64 + Math.min(40, attr('agil') * .4)) * S.adm.vel * bonus('vel') * (J.p?.pressa > 0 ? 1.35 : 1) * (J.p?.fundo > 0 ? 1.45 : 1) * (J.r.forma === 'anjo' ? 1.25 : 1) * velForma() * velInata() * passoTp() * (montado() ? montaVoa() ? 1.7 : 1.4 : voaRaca() ? 1.35 : 1);
+const danoPet = n => n <= 50 ? 6 + n * 1.9 : vidaIni(n) * .13;
+// até dois pets saem com você; `petCom` acha o mais forte com aquele dom
+const petsAtivos = () => { const l = []; for (const id of [S.pet, S.pet2]) { const p = id && S.pets.find(p => p.id === id); if (p && !l.includes(p)) l.push(p); } return l; };
+const petCom = d => petsAtivos().filter(p => petEsp(p).dom === d).sort((a, b) => petEsp(b).valor * b.nv * (1 + b.rar * .15) - petEsp(a).valor * a.nv * (1 + a.rar * .15))[0] || null, temPet = d => !!petCom(d);
+const petAtivo = () => petsAtivos()[0] || null, corpoPet = p => p.id === S.pet ? J.p.pet : J.p.pet2, montaveis = () => petsAtivos().filter(evoluido), petMonta = () => { const l = montaveis(); return l.find(p => p.id === S.montaPet) || l[0] || null; };
+// cada um rende petDupla % quando saem os dois
+const duplaPet = () => petsAtivos().length > 1 ? W.regras.petDupla / 100 : 1;
 const petEsp = p => W.pets[p?.esp] || Object.values(W.pets)[0];
-const petRaca = () => dom('druida') ? 1 + .3 * forcaRaca() : 1;
+const petRaca = () => (dom('druida') ? 1 + .3 * forcaRaca() : 1) * duplaPet();
 const petForca = p => petEsp(p).valor * (1 + (Math.min(p.nv, 50) + Math.max(0, p.nv - 50) * .02) * .06) * (1 + p.rar * .15) * petRaca();
 // míticos param no nível capMitico, e é aí que evoluem
 const mitico = p => !!petEsp(p).monta, capPet = p => mitico(p) ? W.regras.capMitico : cap(), evoluido = p => !!p && mitico(p) && p.nv >= capPet(p);
-const montado = () => S.monta && evoluido(petAtivo()), montaVoa = () => montado() && petEsp(petAtivo()).monta === 'voo', voa = () => montaVoa() || voaRaca();
+const montado = () => S.monta && !!petMonta(), montaVoa = () => montado() && petEsp(petMonta()).monta === 'voo', voa = () => montaVoa() || voaRaca() || voaTp();
 function xpPet(p, n) { if (p.nv >= capPet(p)) return; p.xp += n; while (p.nv < capPet(p) && p.xp >= xpProx(p.nv) * .7) { p.xp -= xpProx(p.nv) * .7; p.nv++; if (evoluido(p)) { p.xp = 0; petEvoluiu(p); } } }
 const custoMagia = m => Math.round(m.custo * alem(S.nivel, .01));
 const magiaAberta = i => S.nivel >= CAPITULOS[i] || S.adm.tudo;
@@ -56,7 +70,7 @@ const ADM0 = { imortal: false, manaInf: false, semEspera: false, atravessa: fals
 
 function ganharXp(n) {
   n = Math.round(n * W.regras.xp * bonus('xp')); let sobe = 0;
-  const p = petAtivo(); if (p) xpPet(p, n * .5);
+  for (const p of petsAtivos()) xpPet(p, n * .5);
   if (S.nivel >= cap()) { S.xp = 0; return 0; }
   S.xp += n; while (S.nivel < cap() && S.xp >= xpProx(S.nivel)) { S.xp -= xpProx(S.nivel); S.nivel++; S.pontos += 3; sobe++; }
   if (sobe) { S.hp = hpMax(); S.mp = mpMax(); } return sobe;
@@ -64,7 +78,7 @@ function ganharXp(n) {
 
 /* itens */
 const novoId = () => Math.random().toString(36).slice(2, 9);
-const TITULOS = [[10, 'de Rascunho'], [20, 'da Vírgula'], [30, 'de Sal'], [40, 'Carmim'], [50, 'da Noite'], [150, 'de Remendo'], [350, 'da Agulha'], [600, 'do Orvalho'], [Infinity, 'de Nanquim']];
+const TITULOS = [[20, 'de Rascunho'], [40, 'da Vírgula'], [60, 'de Sal'], [80, 'Carmim'], [100, 'da Noite'], [350, 'de Remendo'], [800, 'da Agulha'], [1500, 'do Orvalho'], [Infinity, 'de Nanquim']];
 function rarSorteada(bom = 0) { const r = Math.random() / ((1 + (S ? curva(attr('sorte'), 200) * .008 : 0) + bom) * (S ? bonus('sorte') : 1)); return r < .012 ? 4 : r < .06 ? 3 : r < .19 ? 2 : r < .48 ? 1 : 0; }
 function criarItem(nv, { t, base, rar = rarSorteada(), unico, conj } = {}) {
   nv = Math.max(1, int(nv, 1)); const u = W.unicos[unico]; if (u) { t = u.t; base = u.base; rar = 4; }
@@ -87,9 +101,9 @@ const podeFundir = i => i.t === 'ovo' && !W.pets[i.esp]?.monta && i.rar < 4, fus
 function fundirOvos(i, n = 1) { n = Math.min(n, fusoes(i)); if (n < 1) return null; const gasta = n * W.regras.fusaoOvos, novo = criarOvo(i.esp, i.rar + 1, n); if (i.q > gasta && !cabe(novo)) return null; tirarUm(i, gasta); guardar(novo); return noMonte(novo) || novo; }
 // Tira unidades de um monte; o monte vazio sai da mochila.
 function tirarUm(i, q = 1) { i.q -= q; if (!(i.q > 0)) S.mochila = S.mochila.filter(o => o !== i); }
-const criarPet = (esp, rar = 0, nv = 1) => ({ id: novoId(), esp, nome: W.pets[esp].n, nv, xp: 0, rar });
+const criarPet = (esp, rar = 0, nv = 1) => ({ id: novoId(), esp, nome: W.pets[esp].n, nv, xp: 0, rar, mut: '' });
 const valor = i => i.t === 'mat' ? Math.round(W.materiais[i.m].valor * i.q) : i.t === 'ovo' ? Math.round(W.regras.valorOvo * [1, 2.2, 5, 11, 24][i.rar] * (W.pets[i.esp]?.monta ? 5 : 1)) * i.q : Math.round((6 + i.nv * 3) * (1 + i.rar * .9) * (1 + num(i.mais) * .3));
-const custoMelhora = i => Math.round((dom('anao') ? .75 : 1) * (degrau(maeDe(i.t), 1) ? .85 : 1) * (20 + i.nv * 9) * (1 + i.rar * .4) * (1 + num(i.mais)));
+const custoMelhora = i => Math.round((dom('anao') ? .75 : 1) * descOficina() * (degrau(maeDe(i.t), 1) ? .85 : 1) * (20 + i.nv * 9) * (1 + i.rar * .4) * (1 + num(i.mais)));
 function melhorar(i) { i.mais = num(i.mais) + 1; for (const k of ['dano', 'def', 'vida', 'mana']) if (i[k]) i[k] = Math.max(i[k] + 1, Math.round(i[k] * 1.08)); for (const k in i.b) if (i.mais % 2 === 0) i.b[k]++; }
 const espacos = () => { const n = int(W.mochilas[S.bolsa]?.slots, 24); return n > 0 ? n : Infinity; }, cheia = () => S.mochila.length >= espacos();
 // poções de cada tipo que a mochila leva; quem já tem mais fica com elas, só não pega outras
@@ -122,42 +136,44 @@ function ajustar() { S.hp = lim(num(S.hp), 0, hpMax()); S.mp = lim(num(S.mp), 0,
 
 /* personagem e save */
 function novaFicha(grim, nome, visual) {
-  const g = W.grimorios[grim]; S = { v: 2, id: 'c' + Date.now().toString(36), em: Date.now(), semente: Math.random() * 1e9 | 0, nome, grim, visual, nivel: 1, xp: 0, pontos: 0, attrs: Object.fromEntries(Object.keys(ATTRS).map(k => [k, 3 + num(g.at[k])])), bonus: { hp: 0, mp: 0 }, hp: 1, mp: 1, ouro: 40, poc: { vida: 3, mana: 2 }, mochila: [], bolsa: 'sacola', ver: Object.fromEntries(Object.keys({ ...VESTE, ...EFEITOS_VER }).map(k => [k, true])), miss: { at: [], ok: {} }, jor: {}, abertos: {}, mae: novasMaes(), obras: {}, eq: Object.fromEntries(Object.keys(SLOT).map(k => [k, null])), pets: [], pet: null, monta: false, fenix: 0, mergulho: 0, raca: '', nova: '', giros: 0, voo: false, selos: {}, viagem: [], hist: 0, feitos: { mortes: 0, rasgos: 0, final: 0, quedas: 0, chefes: 0, colhidos: 0, peixes: 0, baus: 0 }, titulos: {}, titulo: '', auras: {}, aura: '', efs: [], casas: {}, bau: [], bauPoc: { vida: 0, mana: 0 }, hor: null, paco: null, viuPerda: 1, reino: 'atlas', pos: null, adm: { ...ADM0 }, mundo: {}, tiles: {} };
+  const g = W.grimorios[grim]; S = { v: 3, exped: {}, reliq: {}, vitr: [], artef: '', expAt: '', portos: {}, campo: {}, nevoa: {}, id: 'c' + Date.now().toString(36), em: Date.now(), viuMundo: 1, torre: { rec: 0, pego: 0 }, mund: novoMund(), conto: novoConto(), esp: novoEsp(), rel: 480, climaFixo: '', alm: { ok: {}, pres: {} }, semente: Math.random() * 1e9 | 0, nome, grim, visual, nivel: 1, xp: 0, pontos: 0, attrs: Object.fromEntries(Object.keys(ATTRS).map(k => [k, 3 + num(g.at[k])])), bonus: { hp: 0, mp: 0 }, hp: 1, mp: 1, ouro: 40, poc: { vida: 3, mana: 2 }, mochila: [], bolsa: 'sacola', ver: Object.fromEntries(Object.keys({ ...VESTE, ...EFEITOS_VER }).map(k => [k, true])), miss: { at: [], ok: {} }, jor: {}, abertos: {}, mae: novasMaes(), obras: {}, eq: Object.fromEntries(Object.keys(SLOT).map(k => [k, null])), pets: [], pet: null, pet2: null, montaPet: null, monta: false, fenix: 0, mergulho: 0, raca: '', nova: '', giros: 0, inata: '', inNova: [], inGiros: 0, voo: false, selos: {}, viagem: [], hist: 0, feitos: { mortes: 0, rasgos: 0, final: 0, quedas: 0, chefes: 0, colhidos: 0, peixes: 0, baus: 0 }, mutg: {}, pgDeu: 0, titulos: {}, titulo: '', auras: {}, aura: '', efs: [], casas: {}, aqua: { em: 0, tem: {} }, horta: {}, est: {}, destaque: '', portas: { d: -1, l: [] }, terras: {}, arm: { d: -1, v: {}, ok: [] }, replanta: 0, ultPlanta: '', trab: { em: Date.now(), l: [], rel: null, reserva: 0, dia: -1, foram: [] }, fica: {}, mapaAntes: null, bau: [], bauPoc: { vida: 0, mana: 0 }, hor: null, paco: null, viuPerda: 1, reino: 'atlas', pos: null, adm: { ...ADM0 }, mundo: {}, tiles: {} };
   S.eq.arma = criarItem(1, { t: 'arma', base: 'pena', rar: 0 }); S.eq.manto = criarItem(1, { t: 'manto', base: 'casaco', rar: 0 }); S.mochila.push(criarOvo(sorteio(['gotinha', 'caracol', 'raposa', 'tartaruga']), 0)); S.hp = hpMax(); S.mp = mpMax(); return S;
 }
-function limparItem(i) { i = obj(i); if (i.t === 'mat') return W.materiais[i.m] && int(i.q) > 0 ? { ...criarMat(i.m, lim(int(i.q), 1, 999999)), id: txt(i.id, 20) || novoId() } : null; if (ANTIGO[i.t]) i = { ...i, t: ANTIGO[i.t] }; if (!eEquip(i) && i.t !== 'ovo') return null; const o = { ...i, id: txt(i.id, 20) || novoId(), n: txt(i.n, 60) || 'Item', nv: Math.max(1, int(i.nv, 1)), rar: lim(int(i.rar), 0, conjDe(i) ? 5 : 4), mais: Math.max(0, int(i.mais)), b: {} }; for (const k in ATTRS) if (int(i.b?.[k])) o.b[k] = int(i.b[k]); for (const k of ['dano', 'def', 'vida', 'mana']) if (i[k] != null) o[k] = int(i[k]); if (!conjDe(o)) delete o.conj; if (o.t === 'ovo') { if (!W.pets[o.esp]) o.esp = Object.keys(W.pets)[0]; o.n = nomeOvo(o.esp); o.q = lim(int(i.q, 1), 1, PILHA); } return o; }
+function limparItem(i) { i = obj(i); if (i.t === 'mat') return W.materiais[i.m] && int(i.q) > 0 ? { ...criarMat(i.m, lim(int(i.q), 1, 999999)), id: txt(i.id, 20) || novoId() } : null; if (ANTIGO[i.t]) i = { ...i, t: ANTIGO[i.t] }; if (!eEquip(i) && i.t !== 'ovo') return null; const o = { ...i, id: txt(i.id, 20) || novoId(), n: txt(i.n, 60) || 'Item', nv: Math.max(1, int(i.nv, 1)), rar: lim(int(i.rar), 0, conjDe(i) ? 5 : 4), mais: Math.max(0, int(i.mais)), b: {} }; for (const k in ATTRS) if (int(i.b?.[k])) o.b[k] = int(i.b[k]); for (const k of ['dano', 'def', 'vida', 'mana']) if (i[k] != null) o[k] = int(i[k]); if (!conjDe(o)) delete o.conj; if (o.t === 'ovo') { if (!W.pets[o.esp]) o.esp = Object.keys(W.pets)[0]; o.n = nomeOvo(o.esp); o.q = lim(int(i.q, 1), 1, PILHA); } return viraPedra(o); }
 // Jogos da versão 1 tinham só um mapa, menor: desenhos acompanham a cidade e a posição volta à mesma região, na estrada.
 function migrar(s) {
-  if (num(s.v) >= 2) return s; const L = 104, cx = 38, cy = 197, faixa = 38, p = s.pos, tiles = {};
-  for (const [k, t] of Object.entries(obj(s.tiles))) tiles[((+k / L | 0) + CID.y - cy) * LARG + +k % L + CID.x - cx] = t;
-  const y = p && num(p.y) / T, pos = !p ? null : y >= cy - 1 ? { x: num(p.x) + (CID.x - cx) * T, y: num(p.y) + (CID.y - cy) * T } : (Y => ({ x: estradaX(int(s.semente), Y) * T + 8, y: Y * T }))(Math.max(9, Math.round(CID.y - 6 - Math.max(0, cy - 6 - y) * ALCANCE / 5 / faixa)));
-  return { ...s, v: 2, reino: 'atlas', tiles: { atlas: tiles }, pos };
+  if (num(s.v) >= 3) return s; if (num(s.v) >= 2) return migrarDisco(s); const L = 104, faixa = 38, p = s.pos, tiles = {};
+  for (const [k, t] of Object.entries(obj(s.tiles))) tiles[((+k / L | 0) + 130) * 176 + +k % L + 36] = t; // números do mapa da versão 2
+  const y = p && num(p.y) / T, pos = !p ? null : y >= 196 ? { x: num(p.x) + 36 * T, y: num(p.y) + 130 * T } : { x: 88 * T, y: Math.max(9, Math.round(321 - Math.max(0, 191 - y) * 64 / faixa)) * T };
+  return migrarDisco({ ...s, v: 2, reino: 'atlas', tiles: { atlas: tiles }, pos });
 }
 function limparFicha(s) {
   s = migrar(s);
   const mod = novaFicha(W.grimorios[s.grim] ? s.grim : Object.keys(W.grimorios)[0], txt(s.nome, 24) || 'Leitor', obj(s.visual)); const o = { ...mod, ...s, grim: mod.grim, nome: mod.nome };
-  o.visual = limparVisual(o.visual); o.nivel = lim(int(s.nivel, 1), 1, 9999); for (const k of ['xp', 'pontos', 'ouro']) o[k] = Math.max(0, int(s[k])); for (const k in ATTRS) o.attrs[k] = lim(int(s.attrs?.[k], 3), 0, 99999);
+  o.visual = limparVisual(o.visual); o.nivel = lim(int(s.nivel, 1), 1, 9999); for (const k of ['xp', 'pontos', 'ouro']) o[k] = Math.max(0, int(s[k])); o.xp = Math.min(o.xp, xpProx(o.nivel) - 1); for (const k in ATTRS) o.attrs[k] = lim(int(s.attrs?.[k], 3), 0, 99999);
   o.attrs = Object.fromEntries(Object.keys(ATTRS).map(k => [k, o.attrs[k]])); o.bonus = { hp: int(s.bonus?.hp), mp: int(s.bonus?.mp) }; o.poc = { vida: lim(int(s.poc?.vida), 0, 999999), mana: lim(int(s.poc?.mana), 0, 999999) };
-  o.mochila = (Array.isArray(s.mochila) ? s.mochila : []).map(limparItem).filter(Boolean).reduce((l, i) => { const m = i.t === 'ovo' && l.find(o => iguais(o, i) && o.q + i.q <= PILHA); if (m) m.q += i.q; else l.push(i); return l; }, []); const eqs = obj(s.eq), deAntes = k => Object.keys(ANTIGO).find(a => ANTIGO[a] === k); o.eq = Object.fromEntries(Object.keys(SLOT).map(k => { const i = limparItem(eqs[k] || eqs[deAntes(k)]); return [k, i?.t === TIPO_DE[k] ? i : null]; })); o.monta = !!s.monta; o.voo = !!s.voo; o.fenix = lim(num(s.fenix), 0, 999); o.mergulho = lim(num(s.mergulho), 0, 99); for (const k of ['raca', 'nova']) o[k] = Object.hasOwn(W.racas, s[k]) ? s[k] : ''; o.giros = Math.max(0, int(s.giros));
-  o.pets = (Array.isArray(s.pets) ? s.pets : []).filter(p => W.pets[p?.esp]).map(p => ({ id: txt(p.id, 20) || novoId(), esp: p.esp, nome: txt(p.nome, 24) || W.pets[p.esp].n, nv: Math.max(1, int(p.nv, 1)), xp: Math.max(0, num(p.xp)), rar: lim(int(p.rar), 0, 4) }));
+  o.mochila = (Array.isArray(s.mochila) ? s.mochila : []).map(limparItem).filter(Boolean).reduce((l, i) => { const m = i.t === 'ovo' && l.find(o => iguais(o, i) && o.q + i.q <= PILHA); if (m) m.q += i.q; else l.push(i); return l; }, []); const eqs = obj(s.eq), deAntes = k => Object.keys(ANTIGO).find(a => ANTIGO[a] === k); o.eq = Object.fromEntries(Object.keys(SLOT).map(k => { const i = limparItem(eqs[k] || eqs[deAntes(k)]); return [k, i?.t === TIPO_DE[k] ? i : null]; })); o.monta = !!s.monta; o.voo = !!s.voo; o.fenix = lim(num(s.fenix), 0, 999); o.mergulho = lim(num(s.mergulho), 0, 99); for (const k of ['raca', 'nova']) o[k] = Object.hasOwn(W.racas, s[k]) ? s[k] : ''; o.giros = Math.max(0, int(s.giros)); limparFichaIna(o, s);
+  o.pets = (Array.isArray(s.pets) ? s.pets : []).filter(p => W.pets[p?.esp]).map(p => ({ id: txt(p.id, 20) || novoId(), esp: p.esp, nome: txt(p.nome, 24) || W.pets[p.esp].n, nv: Math.max(1, int(p.nv, 1)), xp: Math.max(0, num(p.xp)), rar: lim(int(p.rar), 0, 4), mut: Object.hasOwn(W.mutacoes, txt(p.mut, 40)) && W.mutacoes[p.mut].pet === p.esp ? p.mut : '' })); for (const k of ['pet', 'pet2', 'montaPet']) o[k] = o.pets.some(p => p.id === s[k]) ? s[k] : null; if (o.pet2 === o.pet) o.pet2 = null; if (!o.pet) { o.pet = o.pet2; o.pet2 = null; }
   if (!W.mochilas[o.bolsa]) o.bolsa = Object.keys(W.mochilas)[0]; o.ver = Object.fromEntries(Object.keys(mod.ver).map(k => [k, (obj(s.ver)[k] ?? obj(s.ver)[deAntes(k)]) !== false]));
   o.miss = { at: (Array.isArray(s.miss?.at) ? s.miss.at : []).filter((a, i, l) => W.missoes[a?.id] && l.findIndex(b => b?.id === a.id) === i).slice(0, 6).map(a => ({ id: a.id, n: Math.max(0, num(a.n)), c: int(a.c) })), ok: Object.fromEntries(Object.entries(obj(s.miss?.ok)).map(([k, v]) => [k, int(v)])) };
   o.mae = Object.fromEntries(MAES.map(k => [k, { nv: lim(int(s.mae?.[k]?.nv, 1), 1, capMae()), xp: Math.max(0, num(s.mae?.[k]?.xp)) }])); o.obras = Object.fromEntries(Object.keys(obj(s.obras)).filter(k => W.missoes[k] && s.obras[k]).map(k => [k, 1]));
   o.adm = { ...ADM0 }; for (const k in ADM0) if (s.adm?.[k] != null) o.adm[k] = typeof ADM0[k] === 'number' ? lim(num(s.adm[k], 1), .1, 100) : !!s.adm[k];
   o.selos = obj(s.selos); o.viagem = Array.isArray(s.viagem) ? s.viagem : []; o.hist = lim(int(s.hist), 0, 99); o.feitos = { ...mod.feitos, ...obj(s.feitos) }; o.reino = Object.hasOwn(W.reinos, s.reino) ? s.reino : 'atlas'; o.tiles = Object.fromEntries(Object.keys(W.reinos).map(k => [k, obj(obj(s.tiles)[k])])); o.mundo = {};
   o.selos = Object.fromEntries(Object.keys(o.selos).filter(i => W.regioes[i] && o.selos[i]).map(i => [i, true])); o.abertos = Object.fromEntries(Object.keys(W.reinos).filter(k => obj(s.abertos)[k]).map(k => [k, 1])); o.jor = Object.fromEntries(Object.entries(obj(s.jor)).filter(([r]) => W.jornada[r]).map(([r, v]) => [r, { m: Math.max(0, int(v?.m)), f: lim(int(v?.f), 0, 3) }]));
-  limparFichaFeitos(o, s); limparFichaPaco(o, s); S = o; const fechou = voltarAberto(); J.fechou = fechou; if (S.hp <= 0) S.hp = hpMax(); ajustar(); return S;
+  limparFichaFeitos(o, s); limparFichaPaco(o, s); limparFichaRoca(o, s); limparFichaTrab(o, s); limparFichaNinhos(o, s); limparFichaGuia(o, s); limparFichaTorre(o, s); limparFichaMund(o, s); limparFichaPortais(o, s); limparFichaTempo(o, s); limparFichaConto(o, s); limparFichaEsp(o, s); limparFichaMg(o, s); limparFichaCasa(o, s); limparFichaCidade(o, s); limparFichaMarca(o, s); limparFichaEx(o, s); S = o; const fechou = voltarAberto(); J.fechou = fechou; if (S.hp <= 0) S.hp = hpMax(); ajustar(); return S;
 }
 const limparVisual = v => ({ corte: lim(int(v?.corte), 0, CORTES.length - 1), ...Object.fromEntries(Object.keys(PALETA).map(k => [k, corOk(v?.[k], PALETA[k][0])])) });
 
 /* mundo: diferenças entre o original e o que o admin mudou */
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function diferenca() { const d = {}; for (const p in DADOS) if (p === 'regioes') { if (!igual(W[p], DADOS[p])) d[p] = W[p]; } else for (const k of new Set([...Object.keys(DADOS[p]), ...Object.keys(W[p])])) if (!igual(W[p][k], DADOS[p][k])) (d[p] ||= {})[k] = W[p][k] === undefined ? null : W[p][k]; return d; }
-function juntar(d) { const w = clone(DADOS); d = obj(d); for (const p in DADOS) if (p === 'regioes') { if (Array.isArray(d[p])) w[p] = w[p].map((r, i) => clone(d[p][i] || r)); } else for (const [k, v] of Object.entries(obj(d[p]))) if (v === null) delete w[p][k]; else w[p][k] = clone(v); return limparMundo(w); }
+// faixas de quando o jogo ia até o nível 1000: quem não mexeu nelas recebe as novas
+const NV_ANTES = ['1,10', '10,20', '20,30', '30,40', '40,50', '50,80', '80,115', '115,150', '150,210', '210,280', '280,350', '350,430', '430,515', '515,600', '600,730', '730,865', '865,1000'];
+function juntar(d) { const w = clone(DADOS); d = obj(d); for (const p in DADOS) if (p === 'regioes') { if (Array.isArray(d[p])) w[p] = w[p].map((r, i) => { const o = clone(d[p][i] || r); return Array.isArray(o.nv) && o.nv.join() === NV_ANTES[i] ? { ...o, nv: r.nv } : o; }); } else for (const [k, v] of Object.entries(obj(d[p]))) if (v === null) delete w[p][k]; else w[p][k] = k === 'tpartido' ? temposNovosTp(v) : clone(v); return limparMundo(w); }
 const limparAt = a => { a = obj(a); const t = TIPOS_AT.some(x => x[0] === a.t) ? a.t : 'mira'; return { t, n: lim(int(a.n, 1), 1, 40), v: lim(num(a.v, 60), 10, 400), cd: lim(num(a.cd, 2), .1, 60), abre: lim(num(a.abre, .6), 0, 6.3), giro: lim(num(a.giro, .3), -3, 3), ...(t === 'invoca' ? { q: txt(a.q, 30) } : {}) }; };
 const listaAt = l => (Array.isArray(l) ? l : []).slice(0, 6).map(limparAt);
 // Completa um registro com o molde do mesmo tipo, para nenhuma tela ou regra encontrar um campo faltando.
-function moldar(o, m) { o = obj(o); const r = { ...o }; for (const k in m) { const v = m[k]; if (typeof v === 'number') r[k] = num(o[k], v); else if (typeof v === 'string') r[k] = /^#/.test(v) ? corOk(o[k], v) : txt(o[k] ?? v, 400); else if (Array.isArray(v)) r[k] = Array.isArray(o[k]) ? o[k] : clone(v); else if (v && typeof v === 'object') r[k] = moldar(o[k], v); } return r; }
+function moldar(o, m) { o = obj(o); const r = { ...o }; for (const k in m) { const v = m[k]; if (typeof v === 'number') r[k] = num(o[k], v); else if (typeof v === 'string') r[k] = /^#/.test(v) ? corOk(o[k], v) : txt(o[k] ?? v, k === 'cena' || /^res\d$/.test(k) ? 5000 : 400); else if (Array.isArray(v)) r[k] = Array.isArray(o[k]) ? o[k] : clone(v); else if (v && typeof v === 'object') r[k] = moldar(o[k], v); } return r; }
 function limparMundo(w) {
   // barra e duração antigas das formas passam para as novas, se o admin não tinha mexido nelas
   for (const g of Object.values(obj(w.grimorios))) if (g && g.fnivel != null && num(g.fv) < 2) { const a = FORMA_ANTES[g.forma]; g.fv = 2; if (a && g.fgolpes === a[0]) g.fgolpes = Math.round(a[0] * .6); if (a && g.fdur === a[1]) g.fdur = a[1] * 2; }
@@ -183,6 +199,6 @@ function limparMundo(w) {
   for (const r of Object.values(w.racas)) { r.chance = lim(r.chance, 0, 1e6); r.rar = lim(int(r.rar), 0, 5); r.pele = r.pele ? corOk(r.pele, '') : ''; r.voa = r.voa === 'sim' ? 'sim' : ''; r.forca = lim(r.forca, 0, 20); r.cd = lim(r.cd, 0, 999); r.dur = lim(r.dur, .3, 999); for (const [k] of BONUS) r[k] = lim(r[k], -90, 1000); if (!DOMS_RACA.some(d => d[0] === r.dom)) r.dom = ''; if (!ARTES_RACA.some(a => a[0] === r.arte)) r.arte = 'humano'; }
   for (const k in w.jornada) if (!DADOS.jornada[k]) delete w.jornada[k]; for (const k in DADOS.jornada) { const c = w.jornada[k] ||= clone(DADOS.jornada[k]); c.mata = lim(int(c.mata), 0, 9999); c.miss = lim(int(c.miss), 0, 20); }
   for (const [k, c] of Object.entries(w.conjuntos)) { if (!ARTES_CONJ.includes(c.arte)) c.arte = 'tempo'; c.at = (Array.isArray(c.at) ? c.at : []).filter(a => ATTRS[a]).slice(0, 3); if (!c.at.length) c.at = ['poder']; for (const [b] of BON_CONJ) c[b] = lim(c[b], 0, 1000); c.cd = lim(c.cd, 1, 999); c.forca = lim(c.forca, 0, 20); }
-  limparFeitos(w); limparPaco(w); const R = w.regras; R.conjunto = lim(R.conjunto, 0, 100); R.baus = lim(R.baus, 0, 100); R.armadilha = lim(R.armadilha, 0, 100); R.renasce = lim(R.renasce, 5, 99999); R.capMaestria = lim(int(R.capMaestria), 1, 9999); R.xpMaestria = lim(R.xpMaestria, 0, 1000); R.marco = lim(int(R.marco), 1, 9999); R.capMitico = lim(int(R.capMitico), 1, 9999); R.fusaoOvos = lim(int(R.fusaoOvos), 2, 99); R.valorOvo = lim(R.valorOvo, 0, 1e6); R.cap = lim(int(R.cap), 1, 9999); delete R.pocoes; R.duraItem = lim(R.duraItem, 3, 9999); R.inimigos = lim(int(R.inimigos), 0, 60); R.rasgos = lim(int(R.rasgos), 0, 30); R.duraRasgo = lim(R.duraRasgo, 20, 9999); R.perdaOuro = lim(R.perdaOuro, 0, 100); for (const k of ['xp', 'ouro', 'achados']) R[k] = lim(R[k], 0, 1000);
+  limparPedras(w); limparRoca(w); limparTrab(w); limparNinhos(w); limparEx(w); limparTempo(w); limparConto(w); limparEsp(w); limparMut(w); limparMutagrim(w); limparInatas(w); limparMecs(w); limparCampos(w); limparFeitos(w); limparPaco(w); const R = w.regras; for (const v of Object.values(w.ventos)) { if (!EF_VENTO.some(e => e[0] === v.ef)) v.ef = ''; for (const c of ['vida', 'dano', 'vel', 'qtd', 'tam', 'xp', 'ouro']) v[c] = lim(v[c], .1, 20); } for (const p of Object.values(w.premiosTorre)) { p.rar = lim(int(p.rar), -1, 4); p.q = lim(int(p.q), 0, 99999); if (!w.materiais[p.mat]) p.mat = ''; } for (const [k, m] of Object.entries(w.mundiais)) { if (!w.reinos[m.reino]) m.reino = 'atlas'; if (!w.inimigos[m.ini]) { if (Object.keys(w.mundiais).length > 1) { delete w.mundiais[k]; continue; } m.ini = Object.keys(w.inimigos).find(i => w.inimigos[i].chefe) || Object.keys(w.inimigos)[0]; } if (!DOMS_MUNDO.some(d => d[0] === m.dom)) m.dom = ''; if (!w.inimigos[m.ajuda]) m.ajuda = ''; if (!w.unicos[m.premio]) m.premio = ''; m.xp = lim(m.xp, 0, 1000); m.ouro = lim(m.ouro, 0, 1000); } R.mundialMin = lim(R.mundialMin, .1, 9999); R.mundialDura = lim(R.mundialDura, 1, 9999); R.mundialNv = lim(int(R.mundialNv), 1, 9999); R.mundialUnico = lim(R.mundialUnico, 0, 100); R.torreParada = lim(int(R.torreParada), 1, 100); R.torreNivel = lim(R.torreNivel, .05, 50); R.torrePremio = lim(R.torrePremio, 0, 1000); R.torreFolego = lim(R.torreFolego, 0, 100); R.conjunto = lim(R.conjunto, 0, 100); R.baus = lim(R.baus, 0, 100); R.armadilha = lim(R.armadilha, 0, 100); R.renasce = lim(R.renasce, 5, 99999); R.capMaestria = lim(int(R.capMaestria), 1, 9999); R.xpMaestria = lim(R.xpMaestria, 0, 1000); R.marco = lim(int(R.marco), 1, 9999); R.capMitico = lim(int(R.capMitico), 1, 9999); R.petDupla = lim(num(R.petDupla, 80), 1, 1000); R.torreSalto = lim(int(R.torreSalto, 1), 1, 100); R.torreRapido = lim(num(R.torreRapido), 0, 9999); R.fusaoOvos = lim(int(R.fusaoOvos), 2, 99); R.valorOvo = lim(R.valorOvo, 0, 1e6); R.cap = lim(int(R.cap), 1, 9999); delete R.pocoes; R.duraItem = lim(R.duraItem, 3, 9999); R.inimigos = lim(int(R.inimigos), 0, 60); R.rasgos = lim(int(R.rasgos), 0, 30); R.duraRasgo = lim(R.duraRasgo, 20, 9999); R.perdaOuro = lim(R.perdaOuro, 0, 100); for (const k of ['xp', 'ouro', 'achados']) R[k] = lim(R[k], 0, 1000);
   return w;
 }

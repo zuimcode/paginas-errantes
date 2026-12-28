@@ -5,13 +5,13 @@ const MAES = ['lenha', 'mina', 'costura', 'arma', 'pesca'];
 // o que v1, v2 e v3 fazem em cada uma, e o bônus maior de cada degrau (a cada regras.marco níveis)
 const EFEITOS_MAE = {
   lenha: ['Força do machado', 'Madeira por árvore', 'Chance de Seiva Dourada'], mina: ['Força da picareta', 'Pedra e minério por bloco', 'Chance de Gema Bruta'],
-  costura: ['Economia de material', 'Chance de raridade maior', 'Atributos da peça'], arma: ['Economia de material', 'Chance de raridade maior', 'Atributos da arma'], pesca: ['Área de acerto', 'Rapidez da fisgada', 'Peixes raros'],
+  costura: ['Economia de material', 'Chance de raridade maior', 'Atributos da peça'], arma: ['Economia de material', 'Chance de raridade maior', 'Atributos da pedra'], pesca: ['Área de acerto', 'Rapidez da fisgada', 'Peixes raros'],
 };
 const DEGRAUS = {
   lenha: ['20% de chance de vir madeira em dobro', 'O golpe também acerta as árvores vizinhas', 'A chance de Seiva Dourada dobra', 'Um golpe derruba qualquer árvore'],
   mina: ['20% de chance de vir pedra e minério em dobro', 'O golpe também acerta as pedras vizinhas', 'A chance de Gema Bruta dobra', 'Um golpe quebra qualquer pedra'],
   costura: ['Melhorar roupas e joias custa 15% menos ouro', '15% de chance de criar sem gastar material', 'Toda peça criada já sai com uma melhoria', 'A chance de raridade maior dobra'],
-  arma: ['Melhorar armas custa 15% menos ouro', '15% de chance de criar sem gastar material', 'Toda arma criada já sai com uma melhoria', 'A chance de raridade maior dobra'],
+  arma: ['Melhorar pedras mágicas custa 15% menos ouro', '15% de chance de criar sem gastar material', 'Toda pedra criada já sai com uma melhoria', 'A chance de raridade maior dobra'],
   pesca: ['20% de chance de vir peixe em dobro', 'Um erro a mais é perdoado', 'Baús aparecem duas vezes mais', 'O peixe lendário aparece quatro vezes mais'],
 };
 const novasMaes = () => Object.fromEntries(MAES.map(k => [k, { nv: 1, xp: 0 }]));
@@ -43,8 +43,8 @@ function golpear(k, f = 1, so = false) {
 }
 function quebrar(k, mae) {
   const m = J.m, t = m.t[k], c = centro(m, k), r = ordemReino(); m.feridos.delete(k); m.voltam.push({ k, t, em: J.t + W.regras.renasce * entre(.8, 1.3) }); trocaTile(m, k, t === 4 ? TOCO : CASCALHO); faisca(c.x, c.y - 4, t === 4 ? W.regioes[regiaoEm(m, k % m.w, k / m.w | 0)].planta : '#8b90a6', 12, 70);
-  const q = b => { const n = b * (1 + efMae(mae, 2)) * (degrau(mae, 1) && Math.random() < .2 ? 2 : 1); return Math.floor(n) + (Math.random() < n % 1); }, da = (id, n) => { if (W.materiais[id] && n > 0) J.chao.push({ k: 'item', i: criarMat(id, n), x: c.x + entre(-6, 6), y: c.y + entre(-4, 6), t: 0 }); };
-  if (t === 4) da('madeira', q(entre(1.5, 3))); else { da('pedra', q(t === 11 ? 1 : entre(1.5, 3))); if (t === 11) da(reino().minerio, q(entre(1, 2.6))); }
+  let extra = 1; const q = b => { const n = b * (bonusEvento('colheita') > 0 ? 2 : 1) * espColhe() * (1 + efMae(mae, 2)) * (degrau(mae, 1) && Math.random() < .2 ? 2 : 1) * extra; return Math.floor(n) + (Math.random() < n % 1); }, da = (id, n) => { if (W.materiais[id] && n > 0) J.chao.push({ k: 'item', i: criarMat(id, n), x: c.x + entre(-6, 6), y: c.y + entre(-4, 6), t: 0 }); };
+  extra = mutColhe(J.colheMut, t, da); if (t === 4) da('madeira', q(entre(1.5, 3))); else { da('pedra', q(t === 11 ? 1 : entre(1.5, 3))); if (t === 11) da(reino().minerio, q(entre(1, 2.6))); }
   if (Math.random() < Math.min(.6, (.012 + efMae(mae, 3)) * (degrau(mae, 3) ? 2 : 1) * (t === 11 ? 1.5 : 1) * bonus('sorte'))) da(t === 4 ? 'seiva' : 'gema', 1);
   S.feitos.colhidos = num(S.feitos.colhidos) + 1; ganharMae(mae, [10, 13, 17, 22, 28][r] * (t === 11 ? 1.8 : 1));
 }
@@ -66,9 +66,9 @@ function coletaPasso(dt) {
 }
 
 /* pesca: espera a fisgada e acerta a faixa verde */
-function lancar(k) { const o = centro(J.m, k), p = J.p; J.colhe = null; p.ult = Math.atan2(o.y - p.y, o.x - p.x); J.pesca = { ...o, fase: 'espera', t: entre(2.2, 6) / (1 + efMae('pesca', 2)), px: p.x, py: p.y }; const l = Math.abs(o.x - p.x) > Math.abs(o.y - p.y); p.lado = l ? 'lado' : o.y < p.y ? 'cima' : 'baixo'; p.esq = o.x < p.x; Som.toca('agua'); }
+function lancar(k) { const o = centro(J.m, k), p = J.p; J.colhe = null; p.ult = Math.atan2(o.y - p.y, o.x - p.x); J.pesca = { ...o, fase: 'espera', t: entre(2.2, 6) / (1 + efMae('pesca', 2)) / climaPesca(), px: p.x, py: p.y }; const l = Math.abs(o.x - p.x) > Math.abs(o.y - p.y); p.lado = l ? 'lado' : o.y < p.y ? 'cima' : 'baixo'; p.esq = o.x < p.x; Som.toca('agua'); }
 function sortearPeixe() {
-  const s = bonus('sorte'), l = Object.entries(W.materiais).filter(([, m]) => m.pesca === S.reino || m.pesca === 'todos').map(([k, m]) => [k, [60, 28, 9, 2.4, .1][m.rar] * (m.rar ? (1 + efMae('pesca', 3) * m.rar / 3) * Math.sqrt(s) : 1) * (m.rar > 3 && degrau('pesca', 4) ? 4 : 1)]);
+  const s = bonus('sorte'), l = Object.entries(W.materiais).filter(([, m]) => (m.pesca === S.reino || m.pesca === 'todos') && agora(m)).map(([k, m]) => [k, [60, 28, 9, 2.4, .1][m.rar] * (m.rar ? (1 + efMae('pesca', 3) * m.rar / 3) * Math.sqrt(s) : 1) * (m.rar > 3 && degrau('pesca', 4) ? 4 : 1)]);
   if (!l.length || Math.random() < Math.min(.3, .04 * (degrau('pesca', 3) ? 2 : 1) * Math.sqrt(s))) return { bau: true, rar: 1 }; let x = Math.random() * l.reduce((a, b) => a + b[1], 0); for (const [k, w] of l) if ((x -= w) <= 0) return { k, rar: W.materiais[k].rar }; return { k: l[0][0], rar: W.materiais[l[0][0]].rar };
 }
 const novaFaixa = f => { f.larg = Math.min(.6, (.27 - .03 * f.peixe.rar) * (1 + efMae('pesca', 1))); f.faixa = entre(f.larg / 2, 1 - f.larg / 2); };
@@ -82,7 +82,7 @@ function puxar() {
   const f = J.pesca; if (!f) return; if (f.fase === 'espera') { J.pesca = null; return; } if (f.idade < .25) return;
   if (Math.abs(f.pos - f.faixa) > f.larg / 2 + .012) { if (--f.erros < 0) return escapou('Escapou! Puxe quando a marca passar pela faixa verde.'); Som.toca('erro'); numero(J.p.x, J.p.y - 30, 'quase!', '#ff9a8a'); return; }
   Som.toca('agua'); faisca(f.x, f.y, '#dff1ff', 8, 50); if (--f.faltam > 0) { novaFaixa(f); f.t += 3; numero(J.p.x, J.p.y - 30, 'de novo!', '#8ff0a0'); return; } J.pesca = null; const xp = (12 + f.peixe.rar * 16) * [1, 1.3, 1.7, 2.2, 2.8][ordemReino()], q = degrau('pesca', 1) && Math.random() < .2 ? 2 : 1;
-  if (f.peixe.bau) { tesouro('raso', nivelEm(J.m, J.p.y), J.p.x, J.p.y + 6); toast('Um baú veio na linha!'); } else { const i = criarMat(f.peixe.k, q); if (!guardar(i)) J.chao.push({ k: 'item', i, x: J.p.x, y: J.p.y + 12, t: 0 }); toast(`Você pescou: ${i.n}${q > 1 ? ' (2)' : ''}${i.rar > 1 ? `, ${RARIDADES[i.rar][0].toLowerCase()}` : ''}!`); S.feitos.peixes = num(S.feitos.peixes) + q; }
+  if (f.peixe.bau) { tesouro('raso', nivelEm(J.m, J.p.x, J.p.y), J.p.x, J.p.y + 6); toast('Um baú veio na linha!'); } else { const i = criarMat(f.peixe.k, q); if (!guardar(i)) J.chao.push({ k: 'item', i, x: J.p.x, y: J.p.y + 12, t: 0 }); toast(`Você pescou: ${i.n}${q > 1 ? ' (2)' : ''}${i.rar > 1 ? `, ${RARIDADES[i.rar][0].toLowerCase()}` : ''}!`); S.feitos.peixes = num(S.feitos.peixes) + q; S.aqua.tem[f.peixe.k] = num(S.aqua.tem[f.peixe.k]) + q; anotar('peixe', f.peixe.k); }
   Som.toca('item'); ganharMae('pesca', xp);
 }
 const levouGolpe = () => { if (J.pesca) escapou('O golpe assustou o peixe.'); cargaFerida(); };
@@ -112,12 +112,12 @@ function tesouro(tipo, nv, x, y) {
 
 /* moradores que andam */
 const pontoCidade = m => { for (let i = 0; i < 20; i++) { const q = { x: (CID.x + entre(2, CID.w - 2)) * T, y: (CID.y + entre(3, CID.h - 2)) * T }; if (!m.postos.some(o => dist(o, q) < 34)) return q; } return { ...m.ini }; };
-const pontoEstrada = (m, longe) => { const y = Math.round(CID.y - entre(4, longe)); return { x: estradaX(m.s, y) * T + 8, y: y * T + 8 }; };
+const pontoEstrada = (m, longe, via = Math.random() * 4 | 0) => { const d = Math.round(entre(15, 11 + longe)), q = viaP(m.s, via, d); return { x: q.x * T + 8, y: q.y * T + 8, via, d }; };
 const LONGE = { estrada: 70, mercador: 130 };
 function andarilhos(dt) {
   const m = J.m, p = J.p; for (const o of J.npcs) {
     if (!o.anda) continue; if (dist(o, p) < 30) { o.passo = 0; const dx = p.x - o.x, dy = p.y - o.y; o.lado = Math.abs(dx) > Math.abs(dy) ? 'lado' : dy < 0 ? 'cima' : 'baixo'; o.esq = dx < 0; continue; } if (o.espera > 0) { o.espera -= dt; o.passo = 0; continue; }
-    const c = o.anda === 'cidade'; o.vai ||= m.paz ? pontoPaco(o) : c ? pontoCidade(m) : pontoEstrada(m, LONGE[o.anda]); const v = (c ? 24 : 30) * dt; let dx = o.vai.x - o.x, dy = o.vai.y - o.y; if (!c) { const s = Math.sign(dy); if (Math.abs(dy) > 6) { const y = o.y / T + s; dx = estradaX(m.s, Math.round(y)) * T + 8 - o.x; dy = s * T; } } const d = Math.hypot(dx, dy) || 1; if (Math.hypot(o.vai.x - o.x, o.vai.y - o.y) < 8) { o.vai = null; o.espera = entre(1, c ? 5 : 8); continue; }
+    const c = o.anda === 'cidade'; o.vai ||= m.paz ? pontoPaco(o) : c ? pontoCidade(m) : pontoEstrada(m, LONGE[o.anda], o.via); const v = (c ? 24 : 30) * dt; let dx = o.vai.x - o.x, dy = o.vai.y - o.y; if (!c) { const [a, b] = VIAS[o.via], d = (o.x / T - CENTRO) * a + (o.y / T - CENTRO) * b, falta = o.vai.d - d; if (Math.abs(falta) > 1) { const q = viaP(m.s, o.via, Math.round(d + Math.sign(falta))); dx = q.x * T + 8 - o.x; dy = q.y * T + 8 - o.y; } } const d = Math.hypot(dx, dy) || 1; if (Math.hypot(o.vai.x - o.x, o.vai.y - o.y) < 8) { o.vai = null; o.espera = entre(1, c ? 5 : 8); continue; }
     o.x += dx / d * v; o.y += dy / d * v; o.passo = (o.passo || 0) + dt * 6; if (Math.abs(dx) > Math.abs(dy) * .9) { o.lado = 'lado'; o.esq = dx < 0; } else o.lado = dy < 0 ? 'cima' : 'baixo';
   }
 }

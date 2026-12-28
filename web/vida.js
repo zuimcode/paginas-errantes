@@ -34,11 +34,11 @@ const PALETA_POVO = { c: PALETA.cabelo, p: PALETA.pele, r: PALETA.roupa, m: PALE
   const rc2 = (n, faz, rar, ouro, p, q = 1, base = '') => ({ n, faz, base, rar, q, ouro, p });
   Object.assign(D.receitas, {
     caldo: rc2('Caldo de Peixe', 'vida', 0, 0, { lambari: 2, folha: 2 }, 6), moqueca: rc2('Moqueca Azul', 'mana', 0, 0, { pvirgula: 1, tinta: 2 }, 6),
-    armacobre: rc2('Arma de Cobre', 'arma', 2, 90, { cobre: 10, madeira: 8, pedra: 6 }), mantomad: rc2('Manto de Casca', 'manto', 2, 90, { madeira: 16, folha: 8 }),
-    colarmar: rc2('Colar de Escamas', 'colar', 2, 150, { sardinha: 5, pedra: 10 }), armaprata: rc2('Arma de Prata', 'arma', 3, 1300, { prata: 18, madeira: 24, nucleo: 1 }),
+    armacobre: rc2('Pedra Mágica de Cobre', 'arma', 2, 90, { cobre: 10, madeira: 8, pedra: 6 }), mantomad: rc2('Manto de Casca', 'manto', 2, 90, { madeira: 16, folha: 8 }),
+    colarmar: rc2('Colar de Escamas', 'colar', 2, 150, { sardinha: 5, pedra: 10 }), armaprata: rc2('Pedra Mágica de Prata', 'arma', 3, 1300, { prata: 18, madeira: 24, nucleo: 1 }),
     mantoprata: rc2('Manto de Prata', 'manto', 3, 1300, { prata: 16, pano: 12, nucleo: 1 }), anelame: rc2('Anel de Ametista', 'anel', 3, 1800, { ametista: 16, pedra: 30, nucleo: 1 }),
     chapeuame: rc2('Chapéu de Ametista', 'chapeu', 3, 1800, { ametista: 14, madeira: 30, enguia: 2 }), talissaf: rc2('Talismã de Safira', 'talisma', 3, 3200, { safira: 14, lua: 2, nucleo: 1 }),
-    armaest: rc2('Arma de Estelita', 'arma', 4, 18000, { estelita: 30, madeira: 80, gema: 4, nucleo: 6 }), chapeulen: rc2('Chapéu Lendário', 'chapeu', 4, 16000, { estelita: 18, linha: 40, seiva: 10, nucleo: 5 }),
+    armaest: rc2('Pedra Mágica de Estelita', 'arma', 4, 18000, { estelita: 30, madeira: 80, gema: 4, nucleo: 6 }), chapeulen: rc2('Chapéu Lendário', 'chapeu', 4, 16000, { estelita: 18, linha: 40, seiva: 10, nucleo: 5 }),
     calcalen: rc2('Calça Lendária', 'calca', 4, 16000, { estelita: 18, pelo: 40, seiva: 10, nucleo: 5 }), luvaslen: rc2('Luvas Lendárias', 'luvas', 4, 16000, { estelita: 18, brasa: 60, gema: 3, nucleo: 5 }),
     botaslen: rc2('Botas Lendárias', 'botas', 4, 16000, { estelita: 18, lata: 40, gema: 3, nucleo: 5 }), colarlen: rc2('Colar Lendário', 'colar', 4, 16000, { safira: 40, chuva: 1, gema: 5, nucleo: 5 }), anellen: rc2('Anel Lendário', 'anel', 4, 16000, { ametista: 40, abismo: 1, gema: 5, nucleo: 5 }),
   });
@@ -47,7 +47,7 @@ const PALETA_POVO = { c: PALETA.cabelo, p: PALETA.pele, r: PALETA.roupa, m: PALE
     lenha: { n: 'Lenhador', cor: '#7fae4a', d: 'Sobe ao derrubar árvores.', v1: 2, v2: 1, v3: .1, xp: 1 },
     mina: { n: 'Mineração', cor: '#8b90a6', d: 'Sobe ao quebrar pedras e minérios.', v1: 2, v2: 1, v3: .1, xp: 1 },
     costura: { n: 'Costura', cor: '#d0608f', d: 'Sobe ao criar ou melhorar roupas, colares, anéis e talismãs.', v1: .3, v2: .25, v3: .15, xp: 1 },
-    arma: { n: 'Armaria', cor: '#d9793b', d: 'Sobe ao criar ou melhorar armas.', v1: .3, v2: .25, v3: .15, xp: 1 },
+    arma: { n: 'Lapidação', cor: '#d9793b', d: 'Sobe ao criar ou melhorar pedras mágicas.', v1: .3, v2: .25, v3: .15, xp: 1 },
     pesca: { n: 'Pesca', cor: '#3f8fd6', d: 'Sobe ao tirar peixes da água.', v1: .5, v2: .8, v3: 2, xp: 1 },
   };
   D.inimigos.mimico = { n: 'Baú Faminto', arte: 'mimico', cor: '#a5703c', vida: 4, dano: 1.2, vel: 66, mov: 'segue', escala: 1.2, at: [{ t: 'leque', n: 5, v: 78, cd: 1.8, abre: 1.1 }, { t: 'investida', v: 190, cd: 3.4 }], mat: '' };

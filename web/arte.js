@@ -125,7 +125,7 @@ const SPR = {
 // vermelho é só dos míticos; TXT é o mesmo tom, mais claro, para letras em fundo escuro
 const COR_MITICO = '#ff4438', TXT_MITICO = '#ff7b6e';
 const eMitico = i => i.rar === 5 || !!i.conj || !!W.pets[i.esp]?.monta, corItem = i => eMitico(i) ? COR_MITICO : RARIDADES[i.rar][1], corNome = i => eMitico(i) ? TXT_MITICO : RARIDADES[i.rar][1];
-const memo = new Map();
+const memo = new Map(), sombraTrofeu = new Map();
 function pinta(nome, cor = '#888888', o = {}) {
   const k = nome + cor + (o.flash ? 'f' : ''); let c = memo.get(k); if (c) return c;
   const s = SPR[nome] || SPR.borrao, meio = s.cheio !== 1 && s.cheio !== 0, l = s.l, w = Math.max(...l.map(r => r.length)), W2 = (meio ? w * 2 : w === 7 && s.cheio === 0 ? 13 : w) + 2, H = l.length + 2;
@@ -183,13 +183,6 @@ function pessoa(v, lado = 'baixo', f = 0, eq = null) {
     else if (b === 'aba') { r(5, -2, 6, 4, c1); r(6, -4, 4, 2, c1); r(perfil ? 5 : 8, -5, 2, 1, c1); r(6, -4, 1, 4, cl(c1)); r(5, 1, 6, 1, c2); r(1, 2, 14, 2, c1); r(1, 3, 14, 1, es(c1)); }
     else { r(4, -1, 8, 4, c1); r(3, 1, 1, 7, c1); r(12, 1, 1, costas || !perfil ? 7 : 3, c1); r(5, -1, 3, 1, cl(c1)); r(3, 3, 10, 1, c2); if (costas) r(4, 4, 8, 5, c1); else if (!perfil) r(7, 4, 2, 2, c1); r(7, -4, 2, 4, c2); }
   }
-  if (E.arma) {
-    const [b, c1, c2] = E.arma, m = '#7a5238';
-    if (b === 'pena') { r(14, 8, 1, 9, '#fbf7ea'); r(14, 4, 2, 7, c2); r(16, 5, 1, 4, cl(c2)); } else if (b === 'adaga') { r(14, 8, 1, 7, '#eef1fb'); r(15, 9, 1, 5, '#aeb6c9'); r(13, 15, 4, 1, c2); r(14, 16, 1, 2, m); }
-    else if (b === 'cajado') { r(14, 4, 1, 15, m); r(13, 1, 3, 3, c2); r(14, 1, 1, 1, '#ffffff'); r(13, 4, 3, 1, c1); } else if (b === 'carimbo') { r(14, 9, 2, 5, m); r(14, 8, 2, 1, c2); r(13, 13, 4, 3, c1); r(13, 16, 4, 1, c2); } else { r(12, 13, 3, 2, c1); r(15, 12, 3, 4, c2); r(18, 13, 1, 2, '#c6f3ff'); }
-    if (E.arma[3]) { r(14, 2, 1, 3, c2); r(13, 3, 3, 1, c2); r(14, 3, 1, 1, '#ffffff'); }
-    r(12, 14, 2, 2, E.luvas && E.luvas[0] !== 'dedeira' ? E.luvas[1] : v.pele);
-  }
   for (const [k, x, y] of [['anel1', 13, 15], ['anel2', 2, 15], ['anel3', 12, 14]]) if (E[k]) r(x, y, 1, 1, E[k][2]);
   if (v.corpo) FORMAS[v.corpo].pele(r, v, lado);
   tracosRaca(r, feitio, v, lado, 'frente', !!E.chapeu); if (costas) tracosRaca(r, feitio, v, lado, 'tras');
@@ -218,4 +211,4 @@ function tracosRaca(r, k, v, lado, parte, chapeu) {
 const copia = c => { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); return d; };
 // Ovo na cor da raridade, com o pet que vai nascer no canto.
 function iconeOvo(i) { const e = W.pets[i.esp], o = pinta('ovo', e?.monta ? COR_MITICO : RARIDADES[i.rar][1]); if (!e) return copia(o); const p = pinta(e.arte, e.cor), c = document.createElement('canvas'), q = c.getContext('2d'), k = 3, l = o.width * k * .62, a = l * p.height / p.width; c.width = o.width * k + 12; c.height = o.height * k; q.imageSmoothingEnabled = false; q.drawImage(o, 12, 0, o.width * k, o.height * k); q.drawImage(p, 0, c.height - a, l, a); return c; }
-const iconeItem = i => i.t === 'mat' ? copia(pinta(W.materiais[i.m].arte, W.materiais[i.m].cor)) : i.t === 'ovo' ? iconeOvo(i) : copia(pinta((modelos(i.t)[i.base] || { arte: 'pena' }).arte, conjDe(i) ? (lum => lum(conjDe(i).cor) < 90 ? mistura(conjDe(i).cor2, conjDe(i).cor, .25) : conjDe(i).cor)(c => parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11) : RARIDADES[i.rar][1]));
+const iconeItem = i => i.t === 'mat' ? copia(pinta(W.materiais[i.m].arte, W.materiais[i.m].cor)) : i.t === 'ovo' ? iconeOvo(i) : copia(pinta((modelos(i.t)[i.base] || { arte: 'pd_quartzo' }).arte, conjDe(i) ? (lum => lum(conjDe(i).cor) < 90 ? mistura(conjDe(i).cor2, conjDe(i).cor, .25) : conjDe(i).cor)(c => parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11) : RARIDADES[i.rar][1]));

@@ -20,12 +20,12 @@ const raridadeRaca = r => RARIDADES[r.rar] || ['Mítica', TXT_MITICO];
 const PODER_RACA = { elfonegro: 'Sombra', draconiano: 'Sopro', anjo: 'Chuva de luz', demonio: 'Forma demoníaca', caido: 'Eclipse' }, CARREGA = new Set(['anjo', 'demonio', 'caido']);
 
 /* contas */
-const raca = () => W.racas[S?.raca] || null, dom = k => raca()?.dom === k, bonus = k => (1 + num(raca()?.[k]) / 100) * (1 + bonusConj(k) + bonusFera(k) + bonusExtra(k)), forcaRaca = () => num(raca()?.forca, 1);
+const raca = () => W.racas[S?.raca] || null, dom = k => raca()?.dom === k, bonus = k => (1 + num(raca()?.[k]) / 100) * (1 + bonusConj(k) + bonusFera(k) + bonusMut(k) + bonusExtra(k)), forcaRaca = () => num(raca()?.forca, 1);
 const podeVoar = () => raca()?.voa === 'sim', voaRaca = () => !!S.voo && podeVoar();
 const novaR = () => ({ cd: 0, barra: 0, forma: '', t: 0, tique: 0, lado: 'luz', seq: 0, ts: 0, emboscada: 0, calmo: 0, juntou: false, voltou: false });
 const trevas = () => dom('caido') && (J.r.forma === 'eclipse' || J.r.lado === 'trevas'), luzCaida = () => dom('caido') && (J.r.forma === 'eclipse' || J.r.lado === 'luz');
 const danoRaca = () => { const f = forcaRaca(); return (dom('orc') ? 1 + .5 * f * (1 - lim(S.hp / hpMax(), 0, 1)) : 1) * (J.r.forma === 'demonio' ? 1 + .8 * f : J.r.forma === 'eclipse' ? 1 + .6 * f : trevas() ? 1 + .25 * f : 1) * (J.p?.furia > 0 ? 1.6 : 1); };
-const preco = n => Math.max(1, Math.round(n * (dom('goblin') ? .8 : 1))), custoReceita = r => { const k = dom('anao') ? .75 : 1, mae = maeDe(r.faz), k2 = mae ? Math.max(.4, k * (1 - efMae(mae, 1))) : k; return { ouro: Math.round(r.ouro * k), p: Object.fromEntries(Object.entries(r.p).map(([m, q]) => [m, Math.ceil(q * k2)])) }; };
+const preco = n => Math.max(1, Math.round(n * (1 - Math.min(.9, bonusEvento('feira'))) * (dom('goblin') ? .8 : 1))), custoReceita = r => { const k = dom('anao') ? .75 : 1, mae = maeDe(r.faz), k2 = mae ? Math.max(.4, k * (1 - efMae(mae, 1))) : k; return { ouro: Math.round(r.ouro * k * descOficina()), p: Object.fromEntries(Object.entries(r.p).map(([m, q]) => [m, Math.ceil(q * k2)])) }; };
 const meuVisual = () => S.ver.raca && raca() ? { ...S.visual, raca: raca().arte, pele: raca().pele || S.visual.pele, forma: J.r.forma || (dom('caido') ? J.r.lado : ''), voo: voaRaca() || ['anjo', 'demonio', 'eclipse'].includes(J.r.forma) } : S.visual;
 
 /* acontecimentos da luta, chamados pelo motor */
@@ -54,7 +54,7 @@ function racaPasso(dt) {
   if (r.forma && (r.t -= dt) <= 0) { if (r.forma === 'sombra') r.emboscada = 1.5; else if (r.forma !== 'sopro') { r.barra = 0; toast('Sua forma voltou ao normal.'); } r.forma = ''; }
   const f = forcaRaca(), bate1 = (r.tique -= dt) <= 0;
   if (dom('druida')) { if (r.calmo > 0) S.hp = Math.min(hpMax(), S.hp + hpMax() * .03 * f * dt); for (const e of perto(p.x, p.y, 20)) if (!e.chefe && !(e.raiz > J.t) && !(e.nasce > 0)) { e.raiz = J.t + 6; e.tonto = Math.max(e.tonto, 1.6); ferir(e, .4 * f, { cor: '#8fd06a' }); zona({ tipo: 'raiz', x: e.x, y: e.y, r: e.r + 5, dur: 1.6, cor: '#5f8f45' }); } }
-  if (r.forma === 'sopro') { for (; r.tique <= 0; r.tique += .045) { const g = r.mira + entre(-.42, .42), v = entre(150, 200), c = G().cor; J.t1.push({ x: p.x + Math.cos(r.mira) * 8, y: p.y - 3 + Math.sin(r.mira) * 8, vx: Math.cos(g) * v, vy: Math.sin(g) * v, r: 7, vida: .6, t: 0, fura: 6, d: .75 * f, cor: c, cores: [mistura(c, TINTA, .35), c, mistura(c, '#ffffff', .65)], forma: 'chama', efeito: elementoSopro, apaga: ['corte', 'lamina'].includes(G().ataque), alto: voa() && J.m.tipo === 'mundo', hits: new Set() }); } return; }
+  if (r.forma === 'sopro') { for (; r.tique <= 0; r.tique += .045) { const g = r.mira + entre(-.42, .42), v = entre(150, 200), c = G().cor; J.t1.push({ x: p.x + Math.cos(r.mira) * 8, y: p.y - 3 + Math.sin(r.mira) * 8, vx: Math.cos(g) * v, vy: Math.sin(g) * v, r: 7, vida: .6, t: 0, fura: 6, d: .75 * f, cor: c, cores: [mistura(c, TINTA, .35), c, mistura(c, '#ffffff', .65)], forma: 'chama', efeito: elementoSopro, apaga: PERTO_ATQ.has(G().ataque), alto: tiroAlto(), hits: new Set() }); } return; }
   if (r.forma === 'anjo' && bate1) { r.tique = .45; curar(hpMax() * .025 * f, false); for (let i = 0; i < 3; i++) coluna(1.5 * f); }
   if (dom('caido')) {
     if (luzCaida()) S.hp = Math.min(hpMax(), S.hp + hpMax() * .012 * f * dt);
@@ -62,11 +62,11 @@ function racaPasso(dt) {
   }
 }
 function coluna(d, a) { const l = J.ini.filter(e => !e.fora && !e.morto && dist(e, J.p) < 160), e = a || sorteio(l); if (e) zona({ tipo: 'coluna', x: e.x, y: e.y, r: 18, dur: .5, pancada: d, cor: '#ffe27a' }); }
-const elementoSopro = e => ({ eco: () => { e.frio = Math.max(e.frio, 2.5); }, corte() { }, lamina: () => { if (!e.chefe) e.tonto = Math.max(e.tonto || 0, .3); }, costela: () => { if (!e.chefe) { const a = Math.atan2(e.y - J.p.y, e.x - J.p.x); e.kx += Math.cos(a) * 60; e.ky += Math.sin(a) * 60; } }, raio: () => { e.fogo = Math.max(e.fogo, 3); }, estrela: () => { if (!e.chefe) e.tonto = Math.max(e.tonto, .5); }, letra: () => { Math.random() < .5 ? e.fogo = Math.max(e.fogo, 3) : e.frio = Math.max(e.frio, 2.5); } })[G().ataque]?.();
+const elementoSopro = e => ({ eco: () => { e.frio = Math.max(e.frio, 2.5); }, corte() { }, lamina: () => { if (!e.chefe) e.tonto = Math.max(e.tonto || 0, .3); }, costela: () => { if (!e.chefe) { const a = Math.atan2(e.y - J.p.y, e.x - J.p.x); e.kx += Math.cos(a) * 60; e.ky += Math.sin(a) * 60; } }, raio: () => { e.fogo = Math.max(e.fogo, 3); }, estrela: () => { if (!e.chefe) e.tonto = Math.max(e.tonto, .5); }, letra: () => { Math.random() < .5 ? e.fogo = Math.max(e.fogo, 3) : e.frio = Math.max(e.frio, 2.5); } })[BASE_ATQ[G().ataque] || G().ataque]?.();
 
 /* voo: ligado e desligado quando quiser, com as mesmas regras do dragão */
 function voar() { if (J.pausa || J.p.morto || !podeVoar()) return; S.voo = !S.voo; if (S.voo) S.monta = false; Som.toca('ok'); faisca(J.p.x, J.p.y + 6, raca().cor, 14, 70); hudTudo(); }
-const alturaVoo = () => voaRaca() ? 9 + Math.sin(J.t * 4) * 1.5 : 0;
+const alturaVoo = () => voaRaca() || voaTp() && !montado() ? 9 + Math.sin(J.t * 4) * 1.5 : 0;
 
 /* poder ativo */
 const nomePoder = () => { const d = raca()?.dom; return d === 'caido' && J.r.barra < 1 && !J.r.forma ? J.r.lado === 'luz' ? 'Trevas' : 'Luz' : PODER_RACA[d]; };
