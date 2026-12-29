@@ -2,6 +2,11 @@
 *.keystore
 senha.txt
 *.apk
+*.exe
 *.idsig
+jogo-pronto/
+pc/web/
+pc/dist/
+node_modules/
 paginas-errantes-pc.html
 __pycache__/

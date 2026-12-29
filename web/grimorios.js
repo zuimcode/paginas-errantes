@@ -44,12 +44,12 @@ function livro(g, f = 0) {
 const quadroLivro = t => Math.floor(t * 7) % QUADROS;
 // Livro animado dos menus.
 function livroVivo(g) { const c = copia(livro(g)); c.className = 'livro'; c.livroDe = g; return c; }
-setInterval(() => { if (Op.calmo || document.hidden) return; const f = quadroLivro(performance.now() / 1000); for (const c of document.querySelectorAll('canvas.livro')) if (c.livroDe) { const q = c.getContext('2d'); q.clearRect(0, 0, 32, 30); q.drawImage(livro(c.livroDe, f), 0, 0); } }, 140);
+setInterval(() => { if (document.readyState === 'loading' || Op.calmo || document.hidden) return; const f = quadroLivro(performance.now() / 1000); for (const c of document.querySelectorAll('canvas.livro')) if (c.livroDe) { const q = c.getContext('2d'); q.clearRect(0, 0, 32, 30); q.drawImage(livro(c.livroDe, f), 0, 0); } }, 140);
 
 /* o livro no mapa: acompanha pelo lado para onde você vira e brilha ao lançar magia */
 function desenhaLivro(q, alt) {
   if (S.ver.livro === false) return;
-  const p = J.p, g = G(), tipo = tipoLivro(g), t = J.t, larga = voaRaca() || ['anjo', 'demonio', 'eclipse'].includes(J.r.forma) || montado(), alvoX = (p.esq ? -1 : 1) * (larga ? 27 : 18), dt = Math.min(.05, Math.max(0, t - (p.livT ?? t))); p.livT = t; p.livX = (p.livX ?? alvoX) + (alvoX - (p.livX ?? alvoX)) * Math.min(1, dt * 7); p.livG = Math.max(0, (p.livG || 0) - dt * 1.6);
+  const p = J.p, g = G(), tipo = tipoLivro(g), t = J.t, larga = voaRaca() || ['anjo', 'demonio', 'eclipse'].includes(J.r.forma) || montado() || fusao(), alvoX = (p.esq ? -1 : 1) * (larga ? 27 : 18), dt = Math.min(.05, Math.max(0, t - (p.livT ?? t))); p.livT = t; p.livX = (p.livX ?? alvoX) + (alvoX - (p.livX ?? alvoX)) * Math.min(1, dt * 7); p.livG = Math.max(0, (p.livG || 0) - dt * 1.6);
   const x = p.x + p.livX, y = p.y - 6 - alt + Math.sin(t * 2.4) * 2 - p.livG * 5, e = .62 + p.livG * .16, br = p.livG, C = g.cor;
   if (tipo === 'ferro') { const G1 = q.createRadialGradient(x, y, 3, x, y, 21); G1.addColorStop(0, 'rgba(10,8,24,.62)'); G1.addColorStop(1, 'rgba(10,8,24,0)'); q.fillStyle = G1; q.beginPath(); q.arc(x, y, 21, 0, TAU); q.fill(); for (let i = 0; i < 6; i++) { const k = 1 - (t * .7 + i / 6) % 1, a = i * 2.4 + t * .8; q.fillStyle = i % 2 ? '#dfe5f5' : '#6d7690'; q.fillRect(x + Math.cos(a) * k * 20 - .8, y + Math.sin(a) * k * 17 - .8, 1.6, 1.6); } }
   else if (tipo === 'vitral') { q.save(); q.translate(x, y); q.rotate(t * .4); q.globalAlpha *= .3 + br * .4; for (let i = 0; i < 6; i++) { q.rotate(TAU / 6); q.fillStyle = VIDROS[i]; q.beginPath(); q.moveTo(0, 0); q.lineTo(-3, -16 - br * 12); q.lineTo(3, -16 - br * 12); q.fill(); } q.restore(); }

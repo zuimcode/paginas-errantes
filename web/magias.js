@@ -2,9 +2,9 @@
 const VERMELHO = '#ff2f5e';
 const zona = o => { J.zonas.push({ t: 0, dur: 1, r: 20, cada: 0, prox: 0, cor: G().cor, ...(o.tipo === 'onda' && !o.cor ? { livro: tipoLivro(G()) } : {}), ...o, ...(J.ampl > 1 && o.r ? { r: o.r * J.ampl } : {}) }); };
 const perto = (x, y, r) => J.ini.filter(e => !e.fora && (e.x - x) ** 2 + (e.y - y) ** 2 < (r + e.r) ** 2);
-const apagar = (x, y, r) => { let n = 0; for (const b of J.t2) if (!b.fim && (b.x - x) ** 2 + (b.y - y) ** 2 < (r + b.r) ** 2) { b.fim = true; n++; faisca(b.x, b.y, '#fbf7ea', 2); } return n; };
+const apagar = (x, y, r) => { let n = 0; for (const b of J.t2) if (!b.fim && (b.x - x) ** 2 + (b.y - y) ** 2 < (r + b.r) ** 2) { b.fim = true; n++; faisca(b.x, b.y, '#fbf7ea', 2); } if (n && J.m.livroP) J.m.livroP.n += J.m.livroP.L.t === 'silenciar' ? n : 0; return n; };
 const ganhaMana = n => { S.mp = Math.min(mpMax(), S.mp + n * alem(S.nivel, .01)); };
-const curar = (n, q = true) => { if (J.m?.torre && temVento('ferida')) n *= .5; const a = S.hp; S.hp = Math.min(hpMax(), S.hp + n); if (q && S.hp - a >= 1) numero(J.p.x, J.p.y - 16, '+' + mil(S.hp - a), '#4fd07a'); };
+const curar = (n, q = true) => { if (J.m?.torre && temVento('ferida')) n *= .5; if (J.m?.abismo) n *= curaAb(); const a = S.hp; S.hp = Math.min(hpMax(), S.hp + n); if (q && S.hp - a >= 1) numero(J.p.x, J.p.y - 16, '+' + mil(S.hp - a), '#4fd07a'); };
 const mirado = (a, e, d) => e ? { x: e.x, y: e.y } : { x: J.p.x + Math.cos(a) * d, y: J.p.y + Math.sin(a) * d };
 const ferirArea = (x, y, r, d, o) => { const l = perto(x, y, r * (J.ampl || 1)); for (const e of l) ferir(e, d, o); return l; };
 const naLinha = (x, y, a, comp, larg, f) => { const c = Math.cos(a), s = Math.sin(a); for (const e of J.ini) { if (e.fora) continue; const dx = e.x - x, dy = e.y - y, l = dx * c + dy * s; if (l > -e.r && l < comp && Math.abs(-dx * s + dy * c) < larg + e.r) f(e); } };
@@ -54,13 +54,13 @@ const ordem = t => { zona({ tipo: 'grito', texto: t, segue: true, r: 100, dur: 1
 
 function usarMagia(i) {
   const m = G().magias[i], p = J.p; if (!m || J.pausa || p.morto || p.fundo > 0) return;
-  if (!magiaAberta(i)) { Som.toca('erro'); return toast(`${m.n} se abre no nível ${CAPITULOS[i]}.`); }
+  if (!magiaAberta(i)) { Som.toca('erro'); return toast(`${m.n} se abre no nível ${nvMagia(i)}.`); }
   if (J.mq.apaga?.has(i)) { Som.toca('erro'); return toast('Esta magia foi apagada. Junte as letras no chão.'); }
   if (p.esferas && m.a === 'mg_roubahora') return desligaEsferas(); if (p.parada && m.a === 'mg_horaparada') return desligaZona();
-  if (p.cd[i] > 0) return; const sangue = (J.r.forma === 'demonio' || pagaSangue(m)) && !manaLivre(), custoVida = sangue ? hpMax() * Math.min(.3, custoMagia(m) / mpMax() * .4) : 0; if (sangue ? S.hp <= custoVida + 1 : S.mp < custoMagia(m) && !manaLivre()) { Som.toca('erro'); return toast(sangue ? 'Vida insuficiente para esta magia.' : 'Mana insuficiente.'); }
+  if (p.cd[i] > 0) return; const pv = vidaPaga(m), sangue = (pv != null || J.r.forma === 'demonio' || pagaSangue(m)) && !manaLivre(), custoVida = sangue ? pv != null ? hpMax() * pv : hpMax() * Math.min(.3, custoMagia(m) / mpMax() * .4) : 0; if (sangue ? S.hp <= custoVida + 1 : S.mp < custoMagia(m) && !manaLivre()) { Som.toca('erro'); return toast(sangue ? 'Vida insuficiente para esta magia.' : 'Mana insuficiente.'); }
   const antes = S.mp; if (sangue) S.hp -= custoVida; else if (!manaLivre()) S.mp -= custoMagia(m); const pet = petCom('pressa');
-  p.cd[i] = S.adm.semEspera ? 0 : m.cd * (pet ? Math.max(.5, 1 - .1 * petForca(pet)) : 1) * (dom('elfo') ? .8 : 1) * recargaTp(m);
-  const mg = mutGrim(); if (mg) { if (mg.ataque === 'verso') { p.rima = i > (p.ultSlot ?? 9) ? Math.min(5, (p.rima || 0) + 1) : 0; p.rimaT = 9; } p.ultSlot = i; } const e = alvo(170), a = mira(e), A = { x: p.x, y: p.y, rastro: J.rastro }; Som.toca('magia'); seloMagia(); J.ampl = dom('elfo') ? 1.2 : 1; try { ACOES[m.a][1](m, a, e, antes); } finally { J.ampl = 1; } if (mg && m.a !== 'mg_refrao') p.ultMg = m; conjura(m, i, a, A); formaMagia(m, a); inataMagia(m, i, e, antes);
+  p.cd[i] = S.adm.semEspera ? 0 : m.cd * (pet ? Math.max(.5, 1 - .1 * petForca(pet)) : 1) * (dom('elfo') ? .8 : 1) * recargaTp(m) * (1 - Math.min(.8, almaP('veloz')));
+  const mg = mutGrim(); if (mg) { if (mg.ataque === 'verso') { p.rima = i > (p.ultSlot ?? 9) ? Math.min(5, (p.rima || 0) + 1) : 0; p.rimaT = 9; } p.ultSlot = i; } const e = alvo(170), a = mira(e), A = { x: p.x, y: p.y, rastro: J.rastro }; Som.toca('magia'); seloMagia(); J.ampl = dom('elfo') ? 1.2 : 1; try { ACOES[m.a][1](m, a, e, antes); } finally { J.ampl = 1; } if (mg && m.a !== 'mg_refrao') p.ultMg = m; conjura(m, i, a, A); formaMagia(m, a); inataMagia(m, i, e, antes); runaMagia(m, i, antes); almaEco(i); papagaio(m, i, a, e); magiaPas(m, i, sangue || manaLivre() ? 0 : custoMagia(m));
 }
 
 /* ataque comum de cada grimório */

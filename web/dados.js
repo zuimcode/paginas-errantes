@@ -5,7 +5,7 @@ const CAPITULOS = [1, 8, 20, 35, 60, 120]; // nível em que cada magia se abre
 
 const mg = (n, a, custo, cd, poder, d) => ({ n, a, custo, cd, poder, d });
 const DADOS = {
-  regras: { cap: 2500, xp: 1, ouro: 1, achados: 1, duraItem: 30, inimigos: 14, rasgos: 16, duraRasgo: 240, perdaOuro: 25, capMitico: 100, petDupla: 80, fusaoOvos: 5, valorOvo: 40 },
+  regras: { cap: 2500, xp: 1, ouro: 1, achados: 1, duraItem: 30, inimigos: 14, rasgos: 16, duraRasgo: 240, perdaOuro: 25, capMitico: 100, capPets: 1000, aranhaMax: 40, aranhaVez: 12, aranhaDano: 20, aranhaLonge: 340, petDupla: 80, fusaoOvos: 5, valorOvo: 40 },
   grimorios: {
     tempo: { n: 'Relógio Rachado', el: 'Tempo', cor: '#19b3a2', ataque: 'eco', ritmo: 2.6, dano: 1, alcance: 118, d: 'Cada disparo volta a acontecer um instante depois. Controle o ritmo da luta e desfaça seus erros.',
       heroi: { nome: 'Ilda Corvelo', d: 'Aprendiz de relojoeira que chegou atrasada ao próprio destino.', v: { corte: 2, cabelo: '#c9ced8', pele: '#c98f68', roupa: '#1f6f6b', manto: '#e8b04a' } }, at: { espirito: 3, agil: 2 },
@@ -140,13 +140,13 @@ const DADOS = {
     palacio: { n: 'Palácio de Tinta Fria', chefe: 'imperatriz', bichos: ['sentinela', 'estilhaco', 'canhao'], piso: '#a9aec0', parede: '#1c1e2e', cor: '#7f8bb8', premio: 'cetro', reino: 'nanquim' },
   },
   armas: { // ritmo, alcance, dano e projéteis extras mudam o ataque do grimório
-    pena: { n: 'Quartzo', arte: 'pd_quartzo', dano: 1, ritmo: 1, alcance: 1, extra: 0, d: 'Equilibrada' },
-    adaga: { n: 'Ágata Lascada', arte: 'pd_lasca', dano: .78, ritmo: 1.4, alcance: .85, extra: 0, d: 'Rápida e curta' },
-    cajado: { n: 'Turmalina Gêmea', arte: 'pd_gemeas', dano: .72, ritmo: .85, alcance: 1.05, extra: 1, d: 'Um projétil a mais' },
-    carimbo: { n: 'Basalto Rúnico', arte: 'pd_basalto', dano: 1.65, ritmo: .66, alcance: 1, extra: 0, d: 'Lenta e pesada' },
-    luneta: { n: 'Opala Distante', arte: 'pd_opala', dano: .95, ritmo: .95, alcance: 1.35, extra: 0, d: 'Alcance longo' },
+    pena: { n: 'Quartzo', arte: 'pd_quartzo', dano: 1, ritmo: 1, alcance: 1, extra: 0, d: 'Equilibrada', b: ['poder', 'espirito', 'sorte'] },
+    adaga: { n: 'Ágata Lascada', arte: 'pd_lasca', dano: .78, ritmo: 1.4, alcance: .85, extra: 0, d: 'Rápida e curta', b: ['agil', 'poder', 'sorte'] },
+    cajado: { n: 'Turmalina Gêmea', arte: 'pd_gemeas', dano: .72, ritmo: .85, alcance: 1.05, extra: 1, d: 'Um projétil a mais', b: ['espirito', 'poder', 'vigor'] },
+    carimbo: { n: 'Basalto Rúnico', arte: 'pd_basalto', dano: 1.65, ritmo: .66, alcance: 1, extra: 0, d: 'Lenta e pesada', b: ['poder', 'vigor', 'guarda'] },
+    luneta: { n: 'Opala Distante', arte: 'pd_opala', dano: .95, ritmo: .95, alcance: 1.35, extra: 0, d: 'Alcance longo', b: ['sorte', 'poder', 'agil'] },
   },
-  armaduras: { manto: { n: 'Manto', arte: 'manto', def: .7, vida: .8, mana: 1.6, d: 'Mais mana' }, casaco: { n: 'Casaco', arte: 'casaco', def: 1, vida: 1, mana: .6, d: 'Equilibrado' }, capadura: { n: 'Capa Dura', arte: 'capadura', def: 1.5, vida: 1.3, mana: 0, d: 'Muito resistente' } },
+  armaduras: { manto: { n: 'Manto', arte: 'manto', def: .7, vida: .8, mana: 1.6, d: 'Mais mana', b: ['espirito', 'vigor', 'guarda'] }, casaco: { n: 'Casaco', arte: 'casaco', def: 1, vida: 1, mana: .6, d: 'Equilibrado', b: ['agil', 'vigor', 'sorte'] }, capadura: { n: 'Capa Dura', arte: 'capadura', def: 1.5, vida: 1.3, mana: 0, d: 'Muito resistente', b: ['guarda', 'vigor', 'poder'] } },
   // def, vida e mana seguem a conta do manto; b são os atributos preferidos
   chapeus: { gorro: { n: 'Gorro', arte: 'gorro', def: .2, vida: .25, mana: .3, b: ['vigor', 'sorte'], d: 'Quente e equilibrado' }, aba: { n: 'Chapéu de Aba', arte: 'aba', def: .1, vida: .1, mana: 1, b: ['espirito', 'poder'], d: 'Mais mana' }, elmo: { n: 'Elmo', arte: 'elmo', def: .35, vida: .25, mana: 0, b: ['guarda', 'vigor'], d: 'Muito resistente' } },
   calcas: { calca: { n: 'Calça', arte: 'calca', def: .25, vida: .3, mana: 0, b: ['agil', 'vigor'], d: 'Boa para correr' }, saiote: { n: 'Saiote', arte: 'saiote', def: .15, vida: .2, mana: .6, b: ['espirito', 'agil'], d: 'Mais mana' }, grevas: { n: 'Calça de Placas', arte: 'grevas', def: .4, vida: .3, mana: 0, b: ['guarda', 'vigor'], d: 'Muito resistente' } },
@@ -179,9 +179,9 @@ const DADOS = {
     estrelim: { n: 'Estrelim', arte: 'p_estrela', cor: '#7a86ee', dom: 'ataque', valor: 1.6, d: 'Raro. Solta estrelas que perseguem.' },
     // míticos: monta diz como carregam você depois de evoluir (voo ou chao); evo é o nome da forma final
     dragao: { n: 'Dragão de Pergaminho', arte: 'p_dragao', cor: '#d5473a', dom: 'fogo', valor: 1, monta: 'voo', evo: 'Grande Dragão de Pergaminho', d: 'Mítico. Cospe fogo nos inimigos. No nível máximo cresce, e você voa montado nele.' },
-    rendeira: { n: 'Aranha Rendeira', arte: 'p_aranha', cor: '#7a4fc0', dom: 'aranhas', valor: 1, monta: 'chao', evo: 'Rainha Rendeira', d: 'Mítica. Solta aranhinhas que atacam os inimigos. No nível máximo vira gigante, e você monta nela.' },
+    rendeira: { n: 'Aranha Rendeira', arte: 'p_aranha', cor: '#7a4fc0', dom: 'aranhas', valor: 1, monta: 'chao', evo: 'Rainha Rendeira', d: 'Mítica. Solta aranhinhas que atacam os inimigos e trazem até você o que ficou caído no chão. Quando evolui, vira gigante, e você monta nela.' },
     fenix: { n: 'Fênix de Rascunho', arte: 'p_fenix', cor: '#f0592a', dom: 'renasce', valor: 1, monta: 'voo', evo: 'Fênix do Último Verso', d: 'Mítica. Quando você cai, ela traz você de volta na hora, e deixa você mais forte enquanto está junto. No nível máximo, você voa montado nela.' },
-    serpente: { n: 'Serpente das Margens', arte: 'p_cobra', cor: '#3f9a4a', dom: 'veneno', valor: 1, monta: 'chao', evo: 'Grande Serpente das Margens', d: 'Mítica. Cospe um veneno que acumula. No nível máximo vira gigante, e vocês dois mergulham para baixo do chão.' },
+    serpente: { n: 'Serpente das Margens', arte: 'p_cobra', cor: '#3f9a4a', dom: 'veneno', valor: 1, monta: 'chao', evo: 'Grande Serpente das Margens', d: 'Mítica. Cospe um veneno que acumula. Quando evolui, vira gigante, e vocês dois mergulham para baixo do chão.' },
     besouro: { n: 'Besouro Forja', arte: 'p_besouro', cor: '#b5522c', dom: 'forja', valor: 1, monta: 'chao', evo: 'Grande Besouro Forja', d: 'Mítico. Carrega uma forja acesa, colhe árvores, pedras e minérios sozinho e acelera as suas maestrias. No nível máximo, você monta nele.' },
   },
 };

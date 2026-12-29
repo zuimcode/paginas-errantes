@@ -57,11 +57,11 @@ Object.assign(DADOS, {
   },
   // slots e poc (poções de cada tipo): 0 = sem limite
   mochilas: {
-    sacola: { n: 'Sacola de Pano', slots: 24, poc: 10, preco: 0, cor: '#a58a62', d: 'A primeira de todas. Cabe o básico.' },
-    carteiro: { n: 'Bolsa de Carteiro', slots: 36, poc: 25, preco: 500, cor: '#b0633a', d: 'Já levou cartas para lugares que não existem mais.' },
-    viagem: { n: 'Mochila de Viagem', slots: 54, poc: 60, preco: 4000, cor: '#3f8a5c', d: 'Tem bolso para tudo, inclusive para os bolsos.' },
-    bau: { n: 'Baú de Costas', slots: 80, poc: 150, preco: 20000, cor: '#8a5a2c', d: 'Pesado por fora, enorme por dentro.' },
-    estante: { n: 'Estante Dobrável', slots: 120, poc: 400, preco: 80000, cor: '#5a6fc0', d: 'Uma biblioteca inteira que fecha com um clique.' },
+    sacola: { n: 'Sacola de Pano', slots: 168, poc: 10, preco: 0, cor: '#a58a62', d: 'A primeira de todas. Cabe o básico.' },
+    carteiro: { n: 'Bolsa de Carteiro', slots: 252, poc: 25, preco: 500, cor: '#b0633a', d: 'Já levou cartas para lugares que não existem mais.' },
+    viagem: { n: 'Mochila de Viagem', slots: 378, poc: 60, preco: 4000, cor: '#3f8a5c', d: 'Tem bolso para tudo, inclusive para os bolsos.' },
+    bau: { n: 'Baú de Costas', slots: 560, poc: 150, preco: 20000, cor: '#8a5a2c', d: 'Pesado por fora, enorme por dentro.' },
+    estante: { n: 'Estante Dobrável', slots: 840, poc: 400, preco: 80000, cor: '#5a6fc0', d: 'Uma biblioteca inteira que fecha com um clique.' },
     buraco: { n: 'Buraco Negro de Bolso', slots: 0, poc: 0, preco: 400000, cor: '#120d24', d: 'Cabe tudo. Não pergunte para onde vai.' },
   },
   // lugar: onde fica na cidade (0 a 5)
@@ -127,6 +127,6 @@ for (const e of Object.values(DADOS.inimigos)) if (e.chefe) e.mat = 'nucleo';
 }
 const TIPOS_MISSAO = [['matar', 'Derrotar criaturas'], ['trazer', 'Trazer materiais'], ['escolta', 'Escoltar alguém'], ['area', 'Dominar uma área'], ['carroca', 'Salvar comerciante na carroça']];
 const FAZ_RECEITA = [...Object.entries(PECAS).map(([t, p]) => [t, p.n]), ['vida', 'Poções de vida'], ['mana', 'Poções de mana'], ['ovo', 'Ovo de pet'], ['mitico', 'Ovo mítico']];
-const VESTE = { ...Object.fromEntries(Object.entries(PECAS).map(([t, p]) => [t, p.em.length > 1 ? p.pl : p.n])), mochila: 'Mochila', raca: 'Raça' };
+const VESTE = { ...Object.fromEntries(Object.entries(PECAS).map(([t, p]) => [t, p.em.length > 1 ? p.pl : p.n])), mochila: 'Mochila', raca: 'Raça', capa: 'Manto de aparência' };
 // efeitos que cada um pode esconder; não mudam bônus nem poderes
 const EFEITOS_VER = { livro: 'Grimório', espirito: 'Espírito', aura: 'Aura', titulo: 'Título', nome: 'Nome', conj: 'Conjunto mítico', forma: 'Transformação', asas: 'Asas e brilho da raça', inata: 'Habilidade inata', golpes: 'Luzes e faíscas dos golpes' };

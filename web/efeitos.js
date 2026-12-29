@@ -42,7 +42,7 @@ const DES_FX = {
   clarao(q, f, k) { clarao4(q, f.x, f.y, f.t * (k > .7 ? (1 - k) / .3 : k / .7), f.cor, f.a); },
   vulto(q, f, k) { q.globalAlpha = k * .45; q.drawImage(f.im, f.x - f.im.width / 2, f.y + 9 - f.im.height); },
 };
-function desenhaFx(q) { for (const f of J.fx) { q.save(); DES_FX[f.k](q, f, Math.max(0, f.v / f.v0)); q.restore(); } }
+function desenhaFx(q) { for (const f of J.fx) { q.save(); DES_FX[f.k]?.(q, f, Math.max(0, f.v / f.v0)); q.restore(); } }
 function desenhaPenumbra(q) { const n = J.pen; if (!n) return; const k = n.t / n.dur, a = Math.min(1, k * 8, (1 - k) * 2.5) * n.f; q.fillStyle = `rgba(${n.cor},${a})`; q.fillRect(J.camx - 8, J.camy - 8, J.vw + 16, J.vh + 16); }
 const vulto = (x, y, v = .35) => { const p = J.p; fx('vulto', x, y, { v, im: p.lado === 'lado' && p.esq ? espelho(eu('lado', 1)) : eu(p.lado, 1) }); };
 const espelho = c => { const k = c.espelho; if (k) return k; const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const q = d.getContext('2d'); q.translate(c.width, 0); q.scale(-1, 1); q.drawImage(c, 0, 0); return c.espelho = d; };
@@ -64,10 +64,11 @@ const SOM_LIVRO = { relogio: 'tique', ferro: 'ferro', costelas: 'osso', vitral: 
 // Todo golpe seu que acerta passa por aqui.
 function impacto(e, mult, crit, o) {
   if (o.quieto || o.fixo != null || mult >= 9999 && !e.chefe && J.fx.length > 200) return; const forte = crit || mult >= 2.5; e.soco = forte ? .16 : .1; if (e.fxT > J.t && !crit) return; e.fxT = J.t + .1; const a = Math.atan2(e.y - J.p.y, e.x - J.p.x);
-  explode(e.x, e.y, lim(.35 + mult * .16 + (crit ? .5 : 0), .4, 1.7), { dir: a, abre: 1.1 }); if (crit) fx('clarao', e.x, e.y, { t: 20, v: .22, cor: '#ffd23f', a: a + .78 }); if (forte) { travar(crit && mult >= 1 ? .045 : .03); treme(.07); } Som.toca(SOM_LIVRO[tipoLivro(G())] || 'acerto');
+  explode(e.x, e.y, lim(.35 + mult * .16 + (crit ? .5 : 0), .4, 1.7), { dir: a, abre: 1.1 }); if (crit) fx('clarao', e.x, e.y, { t: 20, v: .22, cor: '#ffd23f', a: a + .78 }); if (forte) { travar(crit && mult >= 1 ? .045 : .03); treme(.07); } Som.livro('acerto');
 }
 // Sai do livro a cada ataque comum.
 function disparo(a) {
+  Som.livro('sai');
   const p = J.p, x = p.x + Math.cos(a) * 11, y = p.y - 3 + Math.sin(a) * 11, t = tipoLivro(G()); p.livG = Math.max(p.livG || 0, .35);
   if (TEMA[t]) return disparoMg(t, x, y, a); if (t === 'relogio') { fx('luz', x, y, { t: .6, v: .14, cor: '#5fe0cf' }); fx('anel', x, y, { t: 8, v: .18, cor: '#e8b04a' }); jorro('grao', x, y, 2, 80, { dir: a, abre: .5, cor: OURO, v: .3 }); }
   else if (t === 'ferro') jorro('poeira', x, y + 5, 2, 45, { dir: a, abre: .9, cor: '#c9cfdd', v: .35, t: .7 });
@@ -95,7 +96,7 @@ const CONJURA = {
   pare(p) { zona({ tipo: 'folhabranca', x: p.x, y: p.y, r: 105, dur: .5, cor: '#e7ffe9' }); treme(.15); }, cure(p) { for (let i = 0; i < 12; i++) fx('letra', p.x + entre(-14, 14), p.y + entre(-4, 12), { vy: -entre(30, 70), freio: 1, v: entre(.6, 1.2), cor: sorteio(['#8ff0a0', '#d9ffe0']), t: 1.1, s: sorteio(['C', 'U', 'R', 'E', '+']) }); fx('luz', p.x, p.y, { t: 3, v: .7, cor: '#6fe39a' }); }, caia() { penumbra(.6, .3); }, fim(p) { penumbra(.9, .65, '20,4,12'); zona({ tipo: 'tintona', x: p.x, y: p.y, r: 140, dur: .8 }); travar(.08); }, venha() { for (const a of J.aliados.slice(-3)) explode(a.x, a.y, 1.6); }, cresca(p) { explode(p.x, p.y, 2.2); fx('luz', p.x, p.y, { t: 3.4, v: .6, cor: '#6fe39a' }); treme(.2); },
 };
 function conjura(m, i, a, A) {
-  const p = J.p, f = [.8, .9, 1, 1.2, 1.2, 1.6][i] || 1; explode(A.x, A.y - 2, f); fx('luz', A.x, A.y, { t: 1.6 + f, v: .3, cor: mistura(G().cor, '#ffffff', .3) }); if (i > 2) { fx('anel', A.x, A.y, { t: 30 + i * 6, v: .35, cor: mistura(G().cor, '#ffffff', .4) }); treme(.08); } CONJURA[m.a]?.(p, A, a); Som.toca(i > 2 ? 'grande' : SOM_LIVRO[tipoLivro(G())] || 'magia');
+  const p = J.p, f = [.8, .9, 1, 1.2, 1.2, 1.6][i] || 1; explode(A.x, A.y - 2, f); fx('luz', A.x, A.y, { t: 1.6 + f, v: .3, cor: mistura(G().cor, '#ffffff', .3) }); if (i > 2) { fx('anel', A.x, A.y, { t: 30 + i * 6, v: .35, cor: mistura(G().cor, '#ffffff', .4) }); treme(.08); } CONJURA[m.a]?.(p, A, a); Som.livro('magia', i);
 }
 // Estados que ficam no corpo: pressa, segundo repetido, fúria, cura e marfim.
 function estadosPasso(dt) {

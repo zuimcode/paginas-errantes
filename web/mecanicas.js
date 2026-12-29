@@ -41,11 +41,11 @@ const vivasMec = A => (A.l || []).filter(o => o && !o.morto && !o.sumiu);
 const vaiPara = (o, x, y, v, dt) => { const d = Math.hypot(x - o.x, y - o.y) || 1, k = Math.min(1, v * dt / d); o.x += (x - o.x) * k; o.y += (y - o.y) * k; return d; };
 const pegos = (A, r, f) => { for (const o of A.it || []) if (!o.ok && dist(o, J.p) < r) { o.ok = true; Som.toca('item'); faisca(o.x, o.y, o.cor || '#ffd23f', 10, 60); f?.(o); } return (A.it || []).every(o => o.ok); };
 const tocaMec = (A, k) => { const h = S.hp; machucar(A.d * k, A.nv); if (S.hp < h) for (const e of J.ini) if (e.mA) e.mA.falhou = true; };
-function empurraMec(vx, vy, dt) { const p = J.p; if (p.fundo > 0) return; if (!bate(p.x + vx * dt, p.y)) p.x += vx * dt; if (!bate(p.x, p.y + vy * dt)) p.y += vy * dt; }
+function empurraMec(vx, vy, dt) { const p = J.p; if (p.fundo > 0 || domMontado() === 'raizes') return; if (!bate(p.x + vx * dt, p.y)) p.x += vx * dt; if (!bate(p.x, p.y + vy * dt)) p.y += vy * dt; }
 function mecMove(mx, my, dt) { // muda os controles enquanto alguma mecânica pede
   const Q1 = J.mq; Q1.x = mx; Q1.y = my; if (Q1.inverte > 0) { Q1.inverte -= dt; mx = -mx; my = -my; } if (Q1.preso > 0) return [0, 0]; if (Q1.gelo > 0) { Q1.gelo -= dt; const k = Math.min(1, dt * 1.5); Q1.vx = (Q1.vx || 0) + (mx * 1.15 - (Q1.vx || 0)) * k; Q1.vy = (Q1.vy || 0) + (my * 1.15 - (Q1.vy || 0)) * k; return [Q1.vx, Q1.vy]; } Q1.vx = mx; Q1.vy = my; if (Q1.lento > 0) { Q1.lento -= dt; mx *= .6; my *= .6; } return [mx, my];
 }
-const mexeu = () => Math.hypot(J.mq.x || 0, J.mq.y || 0) > .2 || !!J.p.corre;
+const mexeu = () => Math.hypot(J.mq.x || 0, J.mq.y || 0) > .2 || !!(J.p.corre || J.p.dsh);
 function mecGolpe(e) { if (e.sumido) return 0; const A = e.mA, X = A?.on && MEC[A.k]; return (e.exposto > J.t ? W.regras.mecExpoe : 1) * (X?.golpe ? X.golpe(e, A) : 1); }
 
 /* desenhos simples */
@@ -60,8 +60,8 @@ function escuro(q, forca, luzes) { q.save(); q.globalAlpha = forca; q.fillStyle 
 /* o andamento */
 function mecPasso(dt) {
   perigosPasso(dt); let algum = false; for (const e of J.ini) {
-    const X = MEC[e.b.mec]; if (!e.chefe || !X && !e.mA || e.morto) continue; if (e.fora || !W.regras.mecanicas) { if (e.mA) acabaMec(e, true); continue; } let A = e.mA;
-    if (!A) { if (e.tonto > 0 || e.nasce > 0) continue; e.mT = (e.mT ?? 5) - dt; if (e.mT > 0 || dist(e, J.p) > 190 || J.ini.some(o => o.mA)) continue; A = e.mA = { k: e.b.mec, t: -AVISO_MEC, x0: e.x, y0: e.y, d: danoIni(e.nv) * e.b.dano * num(e.b.mecF, 1), nv: e.nv }; const viu = (J.mecVisto ||= {}); viu[X.k] = (viu[X.k] || 0) + 1; J.mecAviso = { n: X.n, dica: viu[X.k] > 3 ? '' : X.dica, t: 0 }; e.prep = e.carga = 0; e.fila = []; if (e.fora === false) Som.toca('tique'); zona({ tipo: 'onda', x: e.x, y: e.y, r: e.r + 26, dur: AVISO_MEC, cor: '#ffd23f' }); }
+    const X = MEC[e.b.mec]; if (!e.chefe || !X && !e.mA || e.morto) continue; if (e.fora || S.adm.invisivel || !W.regras.mecanicas) { if (e.mA) acabaMec(e, true); continue; } let A = e.mA;
+    if (!A) { if (e.tonto > 0 || e.nasce > 0) continue; e.mT = (e.mT ?? 5) - dt; if (e.mT > 0 || dist(e, J.p) > 190 || sumiuDeVista() || J.ini.some(o => o.mA)) continue; A = e.mA = { k: e.b.mec, t: -AVISO_MEC, x0: e.x, y0: e.y, d: danoIni(e.nv) * e.b.dano * num(e.b.mecF, 1), nv: e.nv }; const viu = (J.mecVisto ||= {}); viu[X.k] = (viu[X.k] || 0) + 1; J.mecAviso = { n: X.n, dica: viu[X.k] > 3 ? '' : X.dica, t: 0 }; e.prep = e.carga = 0; e.fila = []; if (e.fora === false) Som.toca('tique'); zona({ tipo: 'onda', x: e.x, y: e.y, r: e.r + 26, dur: AVISO_MEC, cor: '#ffd23f' }); }
     algum = true; const Y = MEC[A.k]; A.t += dt; if (A.t < 0) continue; if (!A.on) { A.on = true; Y.ini?.(e, A); } const acabou = Y.passo?.(e, A, dt); if (e.morto) continue; if (acabou || A.t >= Y.dur) { if (!acabou) Y.fim?.(e, A); if (Y.limpo && !A.falhou && !(e.exposto > J.t)) expor(e, Y.limpo[1] || 4, Y.limpo[0]); acabaMec(e); }
   }
   if (J.mecAviso && (J.mecAviso.t += dt) > AVISO_MEC + 2.3) J.mecAviso = null; if (!algum) J.mq.preso = 0;
@@ -73,7 +73,7 @@ function mecMorte(e) { if (!e.chefe) return; const A = e.mA; e.mA = null; A?.sol
 function desenhaMecBaixo(q) { desenhaPerigos(q); for (const e of J.ini) if (e.mA?.on && !e.morto) { q.save(); MEC[e.mA.k].baixo?.(q, e, e.mA); q.restore(); } }
 function desenhaMecAlto(q) { for (const e of J.ini) { if (e.exposto > J.t && !e.morto) { q.save(); q.globalAlpha = .55 + Math.sin(J.t * 12) * .25; circ2(q, e.x, e.y, e.r + 6, '#8ff0a0', 2); q.restore(); } if (e.mA && !e.morto) { q.save(); if (e.mA.on) MEC[e.mA.k].alto?.(q, e, e.mA); else { J.des.rot('!', e.x, e.y - e.r - 8 + pulaY(0), '#ffd23f', 18); } q.restore(); } } }
 function telaMec(q) { // nome e dica, no alto da tela; depois da terceira vez, só o nome
-  const o = J.mecAviso; if (!!o !== !!J.mecLig) { J.mecLig = !!o; document.body.classList.toggle('mec', !!o); } if (!o || J.pausa) return; const w = tela.width, h = tela.height, em = h > w, R = J.R, f = Math.min(1, o.t * 5, (AVISO_MEC + 2.3 - o.t) * 3), s1 = 13 * R, s2 = 9 * R; q.save(); q.globalAlpha = Math.max(0, f); q.textAlign = 'center'; q.font = `700 ${s2}px Texto, sans-serif`; const max = Math.min(w * (em ? .71 : .46), 300 * R), X0 = !em && h / R < 230 ? w * .46 : w / 2, ls = []; let l = ''; for (const p of o.dica.split(' ')) { if (q.measureText(l + ' ' + p).width > max - 16 * R && l) { ls.push(l); l = p; } else l = l ? l + ' ' + p : p; } if (l) ls.push(l);
+  const o = J.mecAviso; if (!!o !== !!J.mecLig) { J.mecLig = !!o; document.body.classList.toggle('mec', !!o); } if (!o || J.pausa) return; const w = tela.width, h = tela.height, em = h > w, R = J.R0, f = Math.min(1, o.t * 5, (AVISO_MEC + 2.3 - o.t) * 3), s1 = 13 * R, s2 = 9 * R; q.save(); q.globalAlpha = Math.max(0, f); q.textAlign = 'center'; q.font = `700 ${s2}px Texto, sans-serif`; const max = Math.min(w * (em ? .71 : .46), 300 * R), X0 = !em && h / R < 230 ? w * .46 : w / 2, ls = []; let l = ''; for (const p of o.dica.split(' ')) { if (q.measureText(l + ' ' + p).width > max - 16 * R && l) { ls.push(l); l = p; } else l = l ? l + ' ' + p : p; } if (l) ls.push(l);
   const alt = s1 + ls.length * s2 * 1.25 + 14 * R, y = h * (em ? .215 : h / R < 230 ? .155 : .125); q.fillStyle = 'rgba(26,24,48,.86)'; q.fillRect(X0 - max / 2, y, max, alt); q.fillStyle = '#ffd23f'; q.fillRect(X0 - max / 2, y, max, 2 * R); q.font = `700 ${s1}px Titulo, Texto, sans-serif`; q.fillStyle = '#ffd23f'; q.fillText(o.n, X0, y + s1 + 3 * R); q.font = `700 ${s2}px Texto, sans-serif`; q.fillStyle = '#fff'; ls.forEach((t, i) => q.fillText(t, X0, y + s1 + 6.5 * R + (i + 1) * s2 * 1.22)); q.restore();
 }
 

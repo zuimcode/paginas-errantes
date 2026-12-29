@@ -20,13 +20,13 @@ const raridadeRaca = r => RARIDADES[r.rar] || ['Mítica', TXT_MITICO];
 const PODER_RACA = { elfonegro: 'Sombra', draconiano: 'Sopro', anjo: 'Chuva de luz', demonio: 'Forma demoníaca', caido: 'Eclipse' }, CARREGA = new Set(['anjo', 'demonio', 'caido']);
 
 /* contas */
-const raca = () => W.racas[S?.raca] || null, dom = k => raca()?.dom === k, bonus = k => (1 + num(raca()?.[k]) / 100) * (1 + bonusConj(k) + bonusFera(k) + bonusMut(k) + bonusExtra(k)), forcaRaca = () => num(raca()?.forca, 1);
-const podeVoar = () => raca()?.voa === 'sim', voaRaca = () => !!S.voo && podeVoar();
+const raca = () => W.racas[S?.raca] || null, dom = k => raca()?.dom === k, bonus = k => (1 + num(raca()?.[k]) / 100) * (1 + bonusConj(k) + bonusFera(k) + bonusMut(k) + bonusExtra(k) + bonusPet(k)) * almaX(k), forcaRaca = () => num(raca()?.forca, 1);
+const podeVoar = () => raca()?.voa === 'sim' || !!fusao(), voaRaca = () => !!S.voo && podeVoar();
 const novaR = () => ({ cd: 0, barra: 0, forma: '', t: 0, tique: 0, lado: 'luz', seq: 0, ts: 0, emboscada: 0, calmo: 0, juntou: false, voltou: false });
 const trevas = () => dom('caido') && (J.r.forma === 'eclipse' || J.r.lado === 'trevas'), luzCaida = () => dom('caido') && (J.r.forma === 'eclipse' || J.r.lado === 'luz');
 const danoRaca = () => { const f = forcaRaca(); return (dom('orc') ? 1 + .5 * f * (1 - lim(S.hp / hpMax(), 0, 1)) : 1) * (J.r.forma === 'demonio' ? 1 + .8 * f : J.r.forma === 'eclipse' ? 1 + .6 * f : trevas() ? 1 + .25 * f : 1) * (J.p?.furia > 0 ? 1.6 : 1); };
 const preco = n => Math.max(1, Math.round(n * (1 - Math.min(.9, bonusEvento('feira'))) * (dom('goblin') ? .8 : 1))), custoReceita = r => { const k = dom('anao') ? .75 : 1, mae = maeDe(r.faz), k2 = mae ? Math.max(.4, k * (1 - efMae(mae, 1))) : k; return { ouro: Math.round(r.ouro * k * descOficina()), p: Object.fromEntries(Object.entries(r.p).map(([m, q]) => [m, Math.ceil(q * k2)])) }; };
-const meuVisual = () => S.ver.raca && raca() ? { ...S.visual, raca: raca().arte, pele: raca().pele || S.visual.pele, forma: J.r.forma || (dom('caido') ? J.r.lado : ''), voo: voaRaca() || ['anjo', 'demonio', 'eclipse'].includes(J.r.forma) } : S.visual;
+const meuVisual = () => { const v = S.ver.raca && raca() ? { ...S.visual, raca: raca().arte, pele: !S.visual.tom && raca().pele || S.visual.pele, forma: J.r.forma || (dom('caido') ? J.r.lado : ''), voo: voaRaca() || ['anjo', 'demonio', 'eclipse'].includes(J.r.forma) } : S.visual, f = formaAlma(); const d = fusao(), z = d ? { ...v, voo: true, fusao: verFus(d) } : v; return f ? { ...z, alma: f } : z; };
 
 /* acontecimentos da luta, chamados pelo motor */
 function racaAntes(mult, o) { // multiplica o golpe que vai sair e diz se ele é crítico
@@ -65,8 +65,8 @@ function coluna(d, a) { const l = J.ini.filter(e => !e.fora && !e.morto && dist(
 const elementoSopro = e => ({ eco: () => { e.frio = Math.max(e.frio, 2.5); }, corte() { }, lamina: () => { if (!e.chefe) e.tonto = Math.max(e.tonto || 0, .3); }, costela: () => { if (!e.chefe) { const a = Math.atan2(e.y - J.p.y, e.x - J.p.x); e.kx += Math.cos(a) * 60; e.ky += Math.sin(a) * 60; } }, raio: () => { e.fogo = Math.max(e.fogo, 3); }, estrela: () => { if (!e.chefe) e.tonto = Math.max(e.tonto, .5); }, letra: () => { Math.random() < .5 ? e.fogo = Math.max(e.fogo, 3) : e.frio = Math.max(e.frio, 2.5); } })[BASE_ATQ[G().ataque] || G().ataque]?.();
 
 /* voo: ligado e desligado quando quiser, com as mesmas regras do dragão */
-function voar() { if (J.pausa || J.p.morto || !podeVoar()) return; S.voo = !S.voo; if (S.voo) S.monta = false; Som.toca('ok'); faisca(J.p.x, J.p.y + 6, raca().cor, 14, 70); hudTudo(); }
-const alturaVoo = () => voaRaca() || voaTp() && !montado() ? 9 + Math.sin(J.t * 4) * 1.5 : 0;
+function voar() { if (J.pausa || J.p.morto || !podeVoar()) return; S.voo = !S.voo; if (S.voo) S.monta = false; Som.toca('ok'); faisca(J.p.x, J.p.y + 6, raca()?.cor || '#8fb8ff', 14, 70); hudTudo(); }
+const alturaVoo = () => S && apoMontado() ? (apertado() ? 5 : 15 + Math.sin(J.t * 2.7) * 3) + num(J.apoSobe) : voaFus() ? (apertado() ? 5 : 13 + Math.sin(J.t * 4) * 2.4) + num(J.apoSobe) : voaRaca() || voaTp() && !montado() ? 9 + Math.sin(J.t * 4) * 1.5 : J.p?.dsh?.alto || 0;
 
 /* poder ativo */
 const nomePoder = () => { const d = raca()?.dom; return d === 'caido' && J.r.barra < 1 && !J.r.forma ? J.r.lado === 'luz' ? 'Trevas' : 'Luz' : PODER_RACA[d]; };
@@ -84,8 +84,8 @@ function poderRaca() {
 function asas(q, x, y, cores, tam, morcego) { for (const [i, s] of [[0, -1], [1, 1]]) { const c = cores[i], bat = Math.sin(J.t * 9) * .22; q.save(); q.translate(x + s * 3, y - 2); q.scale(s * tam, tam); q.rotate(-.35 + bat); for (const [cor, o] of [[TINTA, 1.4], [c, 0]]) { q.fillStyle = cor; if (morcego) { q.beginPath(); q.moveTo(-1 - o, 1 + o); q.lineTo(14, -13 - o); q.lineTo(24 + o, -8 - o); q.lineTo(21 + o, 2 + o); q.lineTo(16, -2 + o); q.lineTo(12, 6 + o); q.lineTo(8, 1 + o); q.lineTo(3, 6 + o); q.closePath(); q.fill(); } else for (let k = 0; k < 5; k++) { q.beginPath(); q.ellipse(9 + k * 1.2, -7 + k * 3.6, 12 - k * 1.7 + o, 2.9 + o, -.55 + k * .24, 0, TAU); q.fill(); } } if (!morcego) { q.fillStyle = mistura(c, '#ffffff', .45); q.beginPath(); q.ellipse(7, -6, 6, 1.4, -.55, 0, TAU); q.fill(); } q.restore(); } }
 function auraRaca(q, frente) {
   const p = J.p, r = J.r, f = r.forma, costas = p.lado === 'cima'; if (frente) { if (p.escudo > 0) { q.globalAlpha = .55 + Math.sin(J.t * 6) * .15; q.lineWidth = 2; q.strokeStyle = '#fbf3dc'; q.beginPath(); q.ellipse(p.x, p.y - 1, 15, 17, 0, 0, TAU); q.stroke(); q.globalAlpha = 1; } }
-  const T1 = ['anjo', 'demonio', 'eclipse'].includes(f), ar = voaRaca(); if (!T1 && !ar || S.ver.asas === false) return; if (!frente && T1) { q.globalAlpha = .3; q.fillStyle = { anjo: '#fff2a8', demonio: '#e0433a', eclipse: '#a98bff' }[f]; q.beginPath(); q.arc(p.x, p.y, 21 + Math.sin(J.t * 7) * 2, 0, TAU); q.fill(); q.globalAlpha = 1; }
-  if (frente === costas) { const cl = '#fbf7ea', esc = '#3a3158', k = raca().arte; asas(q, p.x, p.y, k === 'demonio' ? ['#8f2430', '#8f2430'] : k === 'caido' ? f === 'eclipse' ? [cl, esc] : r.lado === 'luz' ? [cl, cl] : [esc, esc] : k === 'anjo' ? [cl, cl] : [raca().cor, raca().cor], T1 ? 1.05 : .8, k === 'demonio' || k === 'draconiano'); }
+  const T1 = ['anjo', 'demonio', 'eclipse'].includes(f), ar = voaRaca(); if (!T1 && !ar || S.ver.asas === false || !T1 && fusao()) return; if (!frente && T1) { q.globalAlpha = .3; q.fillStyle = { anjo: '#fff2a8', demonio: '#e0433a', eclipse: '#a98bff' }[f]; q.beginPath(); q.arc(p.x, p.y, 21 + Math.sin(J.t * 7) * 2, 0, TAU); q.fill(); q.globalAlpha = 1; }
+  if (frente === costas && !fusao()) { const cl = '#fbf7ea', esc = '#3a3158', k = raca().arte; asas(q, p.x, p.y, k === 'demonio' ? ['#8f2430', '#8f2430'] : k === 'caido' ? f === 'eclipse' ? [cl, esc] : r.lado === 'luz' ? [cl, cl] : [esc, esc] : k === 'anjo' ? [cl, cl] : [raca().cor, raca().cor], T1 ? 1.05 : .8, k === 'demonio' || k === 'draconiano'); }
 }
 
 /* roleta */

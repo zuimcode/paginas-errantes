@@ -34,7 +34,7 @@ function acusar(a, volta) {
 }
 // botões a mais na conversa: perguntar sobre o mistério, dizer quem foi, comprar do mercador
 function assuntos(q, volta) {
-  const l = [lembranca(q, volta)], lj = W.npcs[q.id].loja; if (lj && J.m.paz) l.push(bt(`Ver: ${NOMES_LOJA[lj]}`, () => { soltaPausa(); servico(lj); }, '.pri')); if (W.npcs[q.id].anda === 'mercador') l.push(bt('Ver mercadorias', () => { soltaPausa(); servico('mercador'); }, '.pri'));
+  const l = [q.id === 'xrainha' && bt(S.meu ? `Ir para ${S.meu.n}` : 'Pedir terras para fundar um reino', () => { if (S.meu) { soltaPausa(); irMeu(); } else telaFundar(volta); }, '.pri'), lembranca(q, volta)], lj = W.npcs[q.id].loja; if (lj && J.m.paz) l.push(bt(`Ver: ${NOMES_LOJA[lj]}`, () => { soltaPausa(); servico(lj); }, '.pri')); if (W.npcs[q.id].anda === 'mercador') l.push(bt('Ver mercadorias', () => { soltaPausa(); servico('mercador'); }, '.pri'));
   for (const a of S.miss.at) { const M = missao(a); if (M.tipo !== 'misterio') continue; const c = caso(a), diz = t => telaPausa(h('div.lin', null, h('div.casa.npc', { c: '#5fe0d0' }, rosto(W.npcs[q.id].v)), h('h2', null, W.npcs[q.id].n)), h('p', null, `"${t}"`), bt('Voltar', volta, '.pri'));
     if (q.id === c.testemunha && !(a.n & 4)) l.push(bt(`Perguntar sobre ${M.quem}`, () => achouPista(a, 2), '.pri')); else if (c.sus.includes(q.id) && q.id !== M.npc) l.push(bt(`Perguntar sobre ${M.quem}`, () => diz(sorteio(q.id === c.inocente ? ['Eu nem saí de casa! Pergunte por aí.', 'Dormi cedo. Tenho testemunha, viu?'] : ['Eu? Que ideia! Estava… contando nuvens.', 'Não sei de nada. E, se soubesse, também não saberia.', 'Por que todo mundo olha para mim?'])), '.sec')); }
   return l;
@@ -46,7 +46,7 @@ function trilha(id, M, n) { // pontos espalhados pela região, sempre em lugar a
 }
 function prepararNova(a, M) {
   a.pego = false; if (M.tipo === 'misterio') { a.pts = trilha(a.id, M, 2); a.pt = a.pts[0]; return; } if (M.tipo === 'cacada') { a.pts = trilha(a.id, M, rastros(M)); a.pt = a.pts[Math.min(a.n, a.pts.length - 1)]; return; } a.pt = pontoMissao(a.id, M); if (M.tipo === 'obra') return;
-  const e = M.tipo === 'entrega', v = k => PALETA[k][hash(a.id.charCodeAt(0) + 7, a.id.charCodeAt(a.id.length - 1), k.length) * PALETA[k].length | 0], max = Math.round(danoIni(nivelMissao(M)) * 60); J.gente.push({ id: a.id, k: 0, tipo: M.tipo, n: e ? 'Quem espera' : M.quem, obra: M.obra, v: { corte: a.id.length % CORTES.length, cabelo: v('cabelo'), pele: v('pele'), roupa: v('roupa'), manto: v('manto') }, x: a.pt.x, y: a.pt.y, r: e ? 6 : 14, hp: max, max, inv: 0, trilha: [], prox: 7, lado: 'baixo', passo: 0 });
+  const e = M.tipo === 'entrega', v = k => PALETA[k][hash(a.id.charCodeAt(0) + 7, a.id.charCodeAt(a.id.length - 1), k.length) * PALETA[k].length | 0], max = Math.round(danoIni(nivelMissao(M)) * 60); J.gente.push({ id: a.id, k: 0, tipo: M.tipo, n: e ? 'Quem espera' : M.quem, obra: M.obra, v: { corte: a.id.length % CORTES_ANTIGOS, cabelo: v('cabelo'), pele: v('pele'), roupa: v('roupa'), manto: v('manto') }, x: a.pt.x, y: a.pt.y, r: e ? 6 : 14, hp: max, max, inv: 0, trilha: [], prox: 7, lado: 'baixo', passo: 0 });
 }
 const juntarObras = () => { J.obras = J.m.tipo !== 'mundo' ? [] : Object.entries(W.missoes).filter(([id, M]) => M.tipo === 'obra' && reinoDaMissao(M) === S.reino && (S.obras[id] || ativa(id))).map(([id, M]) => ({ id, M, ...pontoMissao(id, M), feita: !!S.obras[id] })); };
 // criatura maior e mais forte que as comuns, com nome

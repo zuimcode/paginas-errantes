@@ -138,21 +138,22 @@ function pinta(nome, cor = '#888888', o = {}) {
 // O que se vê do equipamento: tecido pela faixa de nível, detalhes pela raridade.
 const TECIDOS = ['#8c93a8', '#5f9a63', '#7fb0c9', '#b3443e', '#4b4590', '#a07c50', '#8a5cb0', '#3da3a0', '#3b4160'];
 const ALTO_EQ = 6; // espaço acima da cabeça para os chapéus
-function roupaDe(s) { const o = {}; let n = 0; for (const k in SLOT) { const t = TIPO_DE[k], i = s.eq[k]; if (i && s.ver[t]) { o[k] = [i.base, TECIDOS[TITULOS.findIndex(x => i.nv <= x[0])], RARIDADES[i.rar][1]]; const C = conjDe(i); if (C) o[k] = [i.base, C.cor, C.cor2, C.arte]; n++; } } if (s.ver.mochila && s.bolsa !== 'sacola') { o.mochila = [s.bolsa, W.mochilas[s.bolsa].cor]; n++; } return n ? o : null; }
+function roupaDe(s) { const o = {}; let n = 0; for (const k in SLOT) { const t = TIPO_DE[k], i = s.eq[k]; if (i && s.ver[t]) { o[k] = [i.base, TECIDOS[TITULOS.findIndex(x => i.nv <= x[0])], RARIDADES[i.rar][1]]; const C = conjDe(i); if (C) o[k] = [i.base, C.cor, C.cor2, C.arte]; n++; } } if (s.ver.mochila && s.bolsa !== 'sacola') { o.mochila = [s.bolsa, W.mochilas[s.bolsa].cor]; n++; } const cp = capaDe(s); if (cp) { o.capa = [cp.arte, cp.cor, cp.cor2]; n++; } if (s.visual?.traje && s.ver.traje !== false) for (const k of ['manto', 'calca', 'botas']) if (o[k]) { delete o[k]; n--; } return n ? o : null; }
 const eu = (lado, f) => J.f.t > 0 && S.ver.forma !== false ? pessoa(rostoForma(meuVisual()), lado, f, null) : pessoa(meuVisual(), lado, f, roupaDe(S));
 // Pessoa: 14x19, três lados e dois passos. Com equipamento (eq), a tela ganha 4 pontos de cada lado e ALTO_EQ em cima.
 function pessoa(v, lado = 'baixo', f = 0, eq = null) {
-  const feitio = v.raca && v.raca !== 'humano' ? v.raca : '', maior = eq || feitio || v.corpo, L = maior ? 4 : 0, C = maior ? ALTO_EQ : 0, AL = 21 + C, LG = 16 + 2 * L, E = eq || {}, k = 'P' + JSON.stringify([v, eq]) + lado + f; let c = memo.get(k); if (c) return c;
+  const feitio = v.raca && v.raca !== 'humano' ? v.raca : '', fig = temFig(v), maior = eq || feitio || v.corpo || v.alma || v.fusao || fig, L = maior ? 4 : 0, LG = 16 + 2 * L, E = eq || {}, k = 'P' + JSON.stringify([v, eq]) + lado + f; let c = memo.get(k), C = maior ? ALTO_EQ : 0, AL = 21 + C; if (c) return c;
   c = document.createElement('canvas'); c.width = LG; c.height = AL; const q = c.getContext('2d'), r = (x, y, w, h, cor) => { q.fillStyle = cor; q.fillRect(x + L, y + C, w, h); }, es = x => mistura(x, TINTA, .32), cl = x => mistura(x, '#ffffff', .3), costas = lado === 'cima', perfil = lado === 'lado';
   if (!costas) tracosRaca(r, feitio, v, lado, 'tras');
   // pernas
-  const p1 = f === 1 ? 1 : 0, p2 = f === 2 ? 1 : 0; r(5, 17, 2, 3 - p1, '#2b2740'); r(9, 17, 2, 3 - p2, '#2b2740');
+  const p1 = f === 1 ? 1 : 0, p2 = f === 2 ? 1 : 0; const cc = v.corCalca || '#2b2740'; r(5, 17, 2, 3 - p1, cc); r(9, 17, 2, 3 - p2, cc);
   if (E.calca) { const [b, c1, c2] = E.calca; r(5, 17, 2, 3 - p1, c1); r(9, 17, 2, 3 - p2, c1); if (b === 'grevas') { r(5, 18, 2, 1, c2); r(9, 18, 2, 1, c2); } }
   if (E.botas) { const [b, c1, c2] = E.botas; for (const [x, p] of [[5, p1], [9, p2]]) { if (b === 'sandalia') { r(x, 18 - p, 2, 1, c1); r(x - 1, 19 - p, 4, 1, c2); } else { r(x - 1, 18 - p, 4, 2, c1); r(x - 1, b === 'sapatao' ? 19 - p : 18 - p, 4, 1, b === 'sapatao' ? c2 : cl(c1)); } } }
   if (E.mochila && perfil) { r(0, 10, 4, 7, E.mochila[1]); r(0, 10, 4, 2, cl(E.mochila[1])); if (E.mochila[0] === 'buraco') r(1, 12, 2, 3, '#a98bff'); }
   // corpo e manto
   r(4, 11, 8, 7, v.roupa); r(4, 16, 8, 2, es(v.roupa)); r(3, 11, 1, 5, v.manto); r(12, 11, 1, 5, v.manto); r(3, 10, 10, 2, v.manto); r(3, 15, 1, 1, v.pele); r(12, 15, 1, 1, v.pele);
   if (costas) { r(4, 11, 8, 6, v.manto); r(7, 12, 2, 5, es(v.manto)); } else { r(perfil ? 10 : 7, 12, perfil ? 1 : 2, 4, cl(v.roupa)); r(4, 14, 8, 1, es(v.roupa)); }
+  if (fig && !v.corpo) trajeFig(r, v, lado, p1, p2);
   if (E.calca) { const [b, c1, c2] = E.calca; if (b === 'saiote') { r(4, 15, 8, 1, c2); r(3, 16, 10, 2, c1); r(6, 16, 1, 2, es(c1)); r(9, 16, 1, 2, es(c1)); } else { r(4, 15, 8, 1, c2); r(4, 16, 8, 2, c1); } }
   if (E.manto) {
     const [b, c1, c2, cj] = E.manto;
@@ -162,21 +163,27 @@ function pessoa(v, lado = 'baixo', f = 0, eq = null) {
     if (cj) MANTO_CONJ[cj](r, c1, c2, costas);
   }
   if (E.mochila && !perfil) { const [b, c1] = E.mochila; if (costas) { r(4, 11, 8, 6, c1); r(4, 11, 8, 2, cl(c1)); if (b === 'buraco') { r(6, 13, 4, 3, '#a98bff'); r(7, 13, 2, 3, '#05030c'); } else r(7, 13, 2, 1, '#e8c25a'); } else { r(5, 11, 1, 4, es(c1)); r(10, 11, 1, 4, es(c1)); } }
+  if (E.capa) pintaCapa(r, E.capa, lado);
+  const pose = fig && f === 0 && !v.corpo && posturaFig(q, r, v, lado, E, L, C); if (v.tat === 10 && !pose && !E.luvas) { const T1 = corFig(v, 'corTat'); r(3, 15, 1, 1, T1); r(12, 15, 1, 1, T1); }
   if (E.talisma) { const [b, , c2] = E.talisma, x = perfil ? 5 : 10; if (b === 'fita') { r(4, 14, 8, 1, c2); r(costas || perfil ? 4 : 10, 15, 2, 3, c2); } else if (!costas) { if (b === 'medalha') r(x, 14, 1, 1, '#1a1830'); r(x, 15, 2, 2, c2); r(x, 15, 1, 1, cl(c2)); } }
   if (E.colar) { const [b, , c2] = E.colar; r(5, 10, 6, 1, c2); if (!costas) { const x = perfil ? 9 : 7; if (b === 'corrente') { r(x, 11, 2, 2, c2); r(x, 11, 1, 1, cl(c2)); } else if (b === 'contas') { r(x - 1, 11, 1, 1, c2); r(x + 2, 11, 1, 1, c2); r(x, 12, 2, 1, c2); } else r(4, 9, 8, 1, c2); } }
-  if (E.luvas) { const [b, c1, c2] = E.luvas; for (const x of [2, 12]) { r(x, 14, 2, 2, c1); r(x, 13, 2, 1, b === 'manopla' ? c2 : cl(c1)); if (b === 'dedeira') r(x, 15, 2, 1, v.pele); } }
+  if (E.luvas && !pose) { const [b, c1, c2] = E.luvas; for (const x of [2, 12]) { r(x, 14, 2, 2, c1); r(x, 13, 2, 1, b === 'manopla' ? c2 : cl(c1)); if (b === 'dedeira') r(x, 15, 2, 1, v.pele); } }
   // cabeça
-  r(4, 3, 8, 7, v.pele); r(4, 9, 8, 1, es(v.pele));
-  if (!costas) { const X = perfil ? [8, 11] : [6, 9]; for (const x of X) { r(x, 6, 1, 2, TINTA); } r(perfil ? 9 : 7, 9, 2, 1, es(es(v.pele))); }
-  const H = v.cabelo, h2 = cl(H), n = CORTES[v.corte];
+  if (fig) adornoFig(r, v, lado, !!E.chapeu, 'corpo');
+  if (v.rosto) cabecaFig(r, v); else { r(4, 3, 8, 7, v.pele); r(4, 9, 8, 1, es(v.pele)); }
+  if (fig) rostoFig(r, v, lado); else if (!costas) { const X = perfil ? [8, 11] : [6, 9]; for (const x of X) { r(x, 6, 1, 2, TINTA); } r(perfil ? 9 : 7, 9, 2, 1, es(es(v.pele))); }
+  const H = v.cabelo, h2 = cl(H), n = CORTES[v.corte], antes = v.mecha ? q.getImageData(0, 0, LG, AL) : null;
   if (n === 'Raspado') { r(4, 2, 8, 2, H); if (costas) r(4, 2, 8, 6, H); }
+  else if (CORTES_FIG[n] && SEM_BASE.has(n)) corteFig(r, n, v, lado, !!E.chapeu);
   else {
     r(4, 1, 8, 3, H); r(3, 2, 1, 5, H); r(12, 2, 1, costas || !perfil ? 5 : 2, H); if (costas) r(4, 2, 8, 6, H); r(5, 1, 3, 1, h2);
     if (n === 'Franja') { if (!costas) r(4, 4, perfil ? 5 : 8, 1, H); r(3, 6, 1, 3, H); r(12, 6, 1, 3, H); }
     if (n === 'Espetado') { r(3, 0, 1, 2, H); r(6, 0, 1, 1, H); r(9, 0, 1, 1, H); r(12, 0, 1, 2, H); if (!costas) r(5, 4, 1, 1, H); }
     if (n === 'Comprido') { r(2, 3, 2, 9, H); r(12, 3, 2, costas || !perfil ? 9 : 1, H); if (costas) r(3, 4, 10, 9, H); else r(4, 4, 2, 1, H); }
     if (n === 'Topete') { r(5, 0, 7, 1, H); if (!costas) r(8, 4, 4, 1, H); }
+    if (CORTES_FIG[n]) corteFig(r, n, v, lado, !!E.chapeu);
   }
+  if (antes) mechaFig(q, v, lado, antes, L, C, LG, AL); if (fig) { sobrFig(r, v, lado); acessFig(r, v, lado); adornoFig(r, v, lado, !!E.chapeu, 'cabeca'); }
   if (E.chapeu) {
     const [b, c1, c2, cj] = E.chapeu;
     if (cj) CHAPEU_CONJ[cj](r, c1, c2, lado); else if (b === 'gorro') { r(4, 0, 8, 3, c1); r(5, -1, 6, 1, cl(c1)); r(3, 3, 10, 1, c2); r(7, -3, 2, 2, c2); }
@@ -184,8 +191,9 @@ function pessoa(v, lado = 'baixo', f = 0, eq = null) {
     else { r(4, -1, 8, 4, c1); r(3, 1, 1, 7, c1); r(12, 1, 1, costas || !perfil ? 7 : 3, c1); r(5, -1, 3, 1, cl(c1)); r(3, 3, 10, 1, c2); if (costas) r(4, 4, 8, 5, c1); else if (!perfil) r(7, 4, 2, 2, c1); r(7, -4, 2, 4, c2); }
   }
   for (const [k, x, y] of [['anel1', 13, 15], ['anel2', 2, 15], ['anel3', 12, 14]]) if (E[k]) r(x, y, 1, 1, E[k][2]);
-  if (v.corpo) FORMAS[v.corpo].pele(r, v, lado);
-  tracosRaca(r, feitio, v, lado, 'frente', !!E.chapeu); if (costas) tracosRaca(r, feitio, v, lado, 'tras');
+  if (v.corpo) FORMAS[v.corpo].pele(r, v, lado); else if (v.alma) peleAlma(r, v, lado);
+  tracosRaca(r, feitio, v, lado, 'frente', !!E.chapeu); if (costas) tracosRaca(r, feitio, v, lado, 'tras'); if (v.fusao) tracosFusao(r, v.fusao, lado);
+  if (v.alt || v.porte) { const n = moldaFig(c, v, L, C); C += n.height - AL; AL = c.height = n.height; q.drawImage(n, 0, 0); }
   const im = q.getImageData(0, 0, LG, AL), d = im.data, cheio = (x, y) => x >= 0 && y >= 0 && x < LG && y < AL && d[(y * LG + x) * 4 + 3] > 0, borda = []; for (let y = 0; y < AL; y++) for (let x = 0; x < LG; x++) if (!cheio(x, y) && (cheio(x + 1, y) || cheio(x - 1, y) || cheio(x, y + 1) || cheio(x, y - 1))) borda.push([x, y]); for (const [x, y] of borda) r(x - L, y - C, 1, 1, TINTA);
   if (memo.size > 600) memo.clear(); memo.set(k, c); return c;
 }
@@ -201,14 +209,15 @@ function tracosRaca(r, k, v, lado, parte, chapeu) {
   }
   if (k === 'goblin') { par(1, 5, 3, 3, P); par(-1, 4, 2, 2, P); par(2, 6, 1, 1, e); if (!costas) r(perfil ? 11 : 7, 7, 2, 2, e); }
   if (k === 'elfo' || k === 'elfonegro') { par(2, 5, 2, 3, P); par(1, 4, 1, 2, P); par(0, 3, 1, 2, P); if (k === 'elfonegro' && !costas) { r(perfil ? 8 : 5, 8, 1, 1, '#f4d9ff'); r(perfil ? 11 : 10, 8, 1, 1, '#f4d9ff'); } }
-  if (k === 'anao' && !costas) { const H = v.cabelo, l = mistura(H, '#ffffff', .3); r(4, 8, 8, 4, H); r(perfil ? 7 : 5, 12, 6, 2, H); r(perfil ? 9 : 7, 14, 2, 1, H); r(perfil ? 9 : 7, 9, 2, 1, mistura(P, TINTA, .5)); r(perfil ? 8 : 6, 11, 1, 2, l); r(perfil ? 11 : 9, 11, 1, 2, l); r(perfil ? 9 : 7, 13, 2, 1, '#e8b04a'); }
+  if (k === 'anao' && !costas && !v.barba) { const H = v.cabelo, l = mistura(H, '#ffffff', .3); r(4, 8, 8, 4, H); r(perfil ? 7 : 5, 12, 6, 2, H); r(perfil ? 9 : 7, 14, 2, 1, H); r(perfil ? 9 : 7, 9, 2, 1, mistura(P, TINTA, .5)); r(perfil ? 8 : 6, 11, 1, 2, l); r(perfil ? 11 : 9, 11, 1, 2, l); r(perfil ? 9 : 7, 13, 2, 1, '#e8b04a'); }
   if (k === 'orc') { par(2, 6, 2, 2, P); if (!costas) { r(perfil ? 8 : 5, 7, 1, 2, '#fbf7ea'); r(perfil ? 11 : 10, 7, 1, 2, '#fbf7ea'); r(perfil ? 7 : 5, 5, perfil ? 5 : 6, 1, e); } }
   if (k === 'druida') { const g = '#8a5f3c', f = '#6fbf5a', y = chapeu ? -2 : 0; par(3, -2 + y, 1, 4, g); par(2, -4 + y, 1, 3, g); par(4, -4 + y, 1, 2, g); par(1, -3 + y, 1, 1, f); par(5, -4 + y, 1, 1, f); if (!chapeu) { r(4, 2, 8, 1, f); r(6, 1, 1, 1, '#e8b04a'); } }
   if (k === 'draconiano') { const o = '#f4c542'; par(3, 0, 2, 3, o); par(2, -2, 1, 3, o); par(1, -3, 1, 2, mistura(o, TINTA, .25)); if (!costas) { r(perfil ? 10 : 6, 7, perfil ? 3 : 4, 2, mistura(P, '#ffffff', .25)); r(4, 8, 1, 1, e); r(11, 5, 1, 1, e); } }
-  if (k === 'demonio') { const o = '#2b2032'; par(3, 0, 2, 3, o); par(2, -3, 2, 4, o); par(3, -4, 1, 1, mistura(o, '#ffffff', .3)); if (!costas) { r(perfil ? 8 : 6, 6, 1, 1, '#ffd23f'); r(perfil ? 11 : 9, 6, 1, 1, '#ffd23f'); } }
+  if (k === 'demonio') { const o = '#2b2032'; par(3, 0, 2, 3, o); par(2, -3, 2, 4, o); par(3, -4, 1, 1, mistura(o, '#ffffff', .3)); if (!costas && !v.olho && !v.corOlho && ![3, 5, 7].includes(v.acess)) { r(perfil ? 8 : 6, 6, 1, 1, '#ffd23f'); r(perfil ? 11 : 9, 6, 1, 1, '#ffd23f'); } }
   if (k === 'anjo' || k === 'caido') { const y = chapeu ? -6 : -3, c = k === 'anjo' || v.forma === 'luz' ? '#ffd84d' : '#8f7fd0'; r(5, y, 6, 1, c); r(4, y + 1, 1, 1, c); if (k === 'anjo' || v.forma === 'luz' || v.forma === 'eclipse') { r(11, y + 1, 1, 1, c); r(5, y + 2, 6, 1, c); } else r(5, y + 2, 2, 1, c); }
 }
-const copia = c => { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); return d; };
+const marcas = new WeakMap(), marcaDica = (c, o) => { marcas.set(c, o); return c; }; // o que cada ícone representa, para o quadrinho do mouse (dica.js)
+const copia = c => { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); if (marcas.has(c)) marcas.set(d, marcas.get(c)); return d; };
 // Ovo na cor da raridade, com o pet que vai nascer no canto.
 function iconeOvo(i) { const e = W.pets[i.esp], o = pinta('ovo', e?.monta ? COR_MITICO : RARIDADES[i.rar][1]); if (!e) return copia(o); const p = pinta(e.arte, e.cor), c = document.createElement('canvas'), q = c.getContext('2d'), k = 3, l = o.width * k * .62, a = l * p.height / p.width; c.width = o.width * k + 12; c.height = o.height * k; q.imageSmoothingEnabled = false; q.drawImage(o, 12, 0, o.width * k, o.height * k); q.drawImage(p, 0, c.height - a, l, a); return c; }
-const iconeItem = i => i.t === 'mat' ? copia(pinta(W.materiais[i.m].arte, W.materiais[i.m].cor)) : i.t === 'ovo' ? iconeOvo(i) : copia(pinta((modelos(i.t)[i.base] || { arte: 'pd_quartzo' }).arte, conjDe(i) ? (lum => lum(conjDe(i).cor) < 90 ? mistura(conjDe(i).cor2, conjDe(i).cor, .25) : conjDe(i).cor)(c => parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11) : RARIDADES[i.rar][1]));
+const iconeItem = i => marcaDica(i.t === 'mat' ? copia(pinta(W.materiais[i.m].arte, W.materiais[i.m].cor)) : i.t === 'ovo' ? iconeOvo(i) : SPR[W.unicos[i.unico]?.arte] ? copia(pinta(W.unicos[i.unico].arte, W.unicos[i.unico].cor)) : copia(pinta((modelos(i.t)[i.base] || { arte: 'pd_quartzo' }).arte, conjDe(i) ? (lum => lum(conjDe(i).cor) < 90 ? mistura(conjDe(i).cor2, conjDe(i).cor, .25) : conjDe(i).cor)(c => parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11) : RARIDADES[i.rar][1])), i);

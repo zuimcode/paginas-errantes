@@ -1,0 +1,19 @@
+{
+  "name": "paginas-errantes",
+  "productName": "Páginas Errantes",
+  "version": "1.2.0",
+  "description": "RPG de ação com grimórios",
+  "author": "zuimcode",
+  "main": "main.js",
+  "private": true,
+  "scripts": { "copia": "node -e \"require('fs').cpSync('../web','web',{recursive:true})\"", "abrir": "npm run copia && electron .", "montar": "npm run copia && electron-builder --win portable --x64" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "app.paginas.pc",
+    "files": ["main.js", "icone.png", "web/**/*"],
+    "electronLanguages": ["pt-BR", "en-US"],
+    "win": { "target": "portable", "icon": "icone.png" },
+    "portable": { "artifactName": "PaginasErrantes.exe" },
+    "publish": null
+  }
+}

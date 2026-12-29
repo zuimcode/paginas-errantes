@@ -13,7 +13,7 @@ const ESTILO = { branco: 5, fiandeiras: 6, orvalho: 7, nanquim: 8 }; // 0 a 4 s�
 const longeC = (x, y) => Math.hypot(x - CENTRO, y - CENTRO); // distância do centro, em quadrados
 const regiaoEm = (m, x, y) => m.regs[m.rg[y * m.w + x] ?? m.regs.length - 1] ?? m.regs.at(-1);
 const sementeDe = r => S.semente + Object.keys(DADOS.reinos).indexOf(r) * 7919;
-const nivelEm = (m, x, y) => { const d = longeC(x / T, y / T) - DENTRO, r = lim(d / m.faixa | 0, 0, m.regs.length - 1), [a, b] = W.regioes[m.regs[r]].nv; return Math.max(1, Math.round(a + (b - a) * lim((d - r * m.faixa) / m.faixa, 0, 1))); };
+const nivelEm = (m, x, y) => { const d = longeC(x / T, y / T) - DENTRO, r = lim(d / m.faixa | 0, 0, m.regs.length - 1), [a, b] = nvReg(W.regioes[m.regs[r]]); return Math.max(1, Math.round(a + (b - a) * lim((d - r * m.faixa) / m.faixa, 0, 1))); };
 // quatro estradas saem dos portões: 0 norte, 1 leste, 2 sul, 3 oeste. viaP dá o ponto da estrada a uma distância do centro; lado afasta dela
 const VIAS = [[0, -1], [1, 0], [0, 1], [-1, 0]], desvioVia = (s, k, d) => (ruido(1 + k * 19, d / 28, s + 3) - .5) * 90 * lim((d - 16) / 30, 0, 1);
 const viaP = (s, k, d, lado = 0) => { const [u, v] = VIAS[k], l = desvioVia(s, k, d) + lado, x = u * d - v * l, y = v * d + u * l, r = Math.hypot(x, y), f = Math.min(1, (RAIO - 12) / r); return { x: Math.round(CENTRO + x * f), y: Math.round(CENTRO + y * f) }; };
@@ -44,7 +44,7 @@ function mundoAberto(reino) {
   for (let k = 0; k < 4; k++) for (let d = 8; d < RAIO - 14; d++) { const [u, v] = VIAS[k], a = Math.round(desvioVia(s, k, d)), b = Math.round(desvioVia(s, k, d + 1)), i = Math.min(a, b), f = Math.max(a, b), em2 = l => [CENTRO + u * d - v * l, CENTRO + v * d + u * l]; for (let l = i - 1; l <= f + 1; l++) { const [x, y] = em2(l); m.t[em(x, y)] = 2; } limpa(...em2(i - 2)); limpa(...em2(f + 2)); }
   const clareira = (cx, cy, r, chao, borda) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), k = em(cx + x, cy + y); if (d <= r + .3 && m.t[k] !== 8) m.t[k] = d > r - 1 ? borda : chao; } }, pt = (p, o) => ({ ...o, x: p.x * T + 8, y: p.y * T + 8 });
   m.guardas = regs.map((r, i) => { const p = viaP(s, i % 4, distAnel(m, i, 1) - 16); clareira(p.x, p.y, 9, 2, 1); return pt(p, { r }); });
-  porCampos(m, clareira, pt, limpa); porPortais(m, clareira, pt);
+  porCampos(m, clareira, pt, limpa); porPortais(m, clareira, pt); porRaids(m, clareira, pt, limpa);
   for (let y = CID.y; y < CID.y + CID.h; y++) for (let x = CID.x; x < CID.x + CID.w; x++) { const b = x === CID.x || y === CID.y || x === CID.x + CID.w - 1 || y === CID.y + CID.h - 1, porta = Math.abs(x - CENTRO) < 3 || Math.abs(y - CENTRO) < 3; m.t[em(x, y)] = b && !porta ? 6 : 9; }
   // tudo que não se alcança a pé vira tinta, para nenhum rasgo nascer isolado
   const anda = new Uint8Array(256).fill(1); for (const t of SOLIDO) anda[t] = 0; const viu = new Uint8Array(m.t.length), fila = new Int32Array(m.t.length); let topo = 1; fila[0] = em(CENTRO, CENTRO); viu[fila[0]] = 1; while (topo) { const k = fila[--topo]; for (const n of [k + 1, k - 1, k + LARG, k - LARG]) if (n >= 0 && n < viu.length && !viu[n] && anda[m.t[n]]) { viu[n] = 1; fila[topo++] = n; } }
@@ -70,7 +70,7 @@ function masmorra(tipo, nv, semente) {
   const s0 = salas[0]; m.ini = { x: (s0.x + s0.w / 2) * T, y: (s0.y + s0.h / 2) * T }; s0.viu = true; porBaus(m, M); return m;
 }
 const tile = (m, x, y) => { const i = Math.floor(x / T), j = Math.floor(y / T); if (i < 0 || j < 0 || i >= m.w || j >= m.h) return 8; const v = m.t[j * m.w + i]; return v === 21 && m.alta ? 20 : v; }; // 20: fundo (só de barco), 21: chão que a maré cobre; as duas só existem nas expedições
-const naCidade = (x, y) => !!J.m.paz || !!J.m.base && Math.hypot(x - J.m.base.x, y - J.m.base.y) < J.m.base.r || J.m.tipo === 'mundo' && x > CID.x * T && x < (CID.x + CID.w) * T && y > (CID.y - 1) * T && y < (CID.y + CID.h) * T;
+const naCidade = (x, y) => !!J.m.paz && !J.m.guerra || !!J.m.base && Math.hypot(x - J.m.base.x, y - J.m.base.y) < J.m.base.r || J.m.tipo === 'mundo' && x > CID.x * T && x < (CID.x + CID.w) * T && y > (CID.y - 1) * T && y < (CID.y + CID.h) * T;
 
 /* desenho do chão, em blocos guardados */
 const BLOCO = 16;

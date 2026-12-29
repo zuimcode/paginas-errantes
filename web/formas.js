@@ -2,8 +2,8 @@
 // Cada forma diz seus bônus, o que faz a cada passo, a cada golpe, a cada magia, no fim, e como se desenha.
 const novaF = () => ({ barra: 0, t: 0, tique: 0, racha: 0, grim: '', forma: '', carga: 0, relogio: 0, ecos: [], palavra: 0 });
 J.f = novaF();
-const FORMAS = {}, CAMPOS_FORMA = { fnivel: 250, fdur: 40, fforca: 1, fvel: 25, fgolpes: 54, fv: 2 };
-const defForma = g => FORMAS[g.forma], temForma = () => !!defForma(G()) && (S.nivel >= G().fnivel || S.adm.tudo), emForma = k => J.f.t > 0 && (!k || J.f.forma === k), emColapso = () => emForma('colapso'), formaAtiva = () => J.f.t > 0 ? FORMAS[J.f.forma] : null;
+const FORMAS = {}, CAMPOS_FORMA = { fnivel: 1000, fdur: 40, fforca: 1, fvel: 25, fgolpes: 54, fv: 3 };
+const defForma = g => FORMAS[g.forma], temForma = () => !!defForma(G()) && (S.nivel >= Math.max(nvForma(G()), nvDesp()) && desperto() || S.adm.tudo), emForma = k => J.f.t > 0 && (!k || J.f.forma === k), emColapso = () => emForma('colapso'), formaAtiva = () => J.f.t > 0 ? FORMAS[J.f.forma] : null;
 const bonusForma = (k, base = 1) => { const f = formaAtiva(); return f ? base + (f[k] || 0) * (k === 'ritmo' || k === 'alcance' ? 1 : G().fforca) : base; };
 const danoForma = () => bonusForma('dano'), ritmoForma = () => bonusForma('ritmo'), alcForma = () => bonusForma('alcance'), velForma = () => J.f.t > 0 ? 1 + G().fvel / 100 : 1, defesaForma = d => { const f = formaAtiva(); return f?.def ? d * Math.max(.15, 1 - f.def * G().fforca) : d; };
 const lentoForma = e => e?.lento > J.t ? .15 : emForma('horazero') ? e?.chefe ? .5 : .22 : lentoInata(e);
@@ -20,8 +20,8 @@ function formaPasso(dt) {
 }
 function fimForma() { const f = J.f, F = FORMAS[f.forma]; f.t = 0; F?.fim?.(J.p, f); Object.assign(f, { t: 0, barra: 0, carga: 0, ecos: [] }); treme(.25); toast(F?.acabou || 'Sua forma voltou ao normal.'); }
 function transformar() {
-  const f = J.f, p = J.p, g = G(), F = defForma(g); if (J.pausa || p.morto || !F || f.t > 0) return; const nega = t => { Som.toca('erro'); toast(t); }; if (!temForma()) return nega(`${g.fnome} se abre no nível ${g.fnivel}.`); if (f.barra < 1 && !S.adm.semEspera) return nega(`Lute${F.perto ? ' de perto' : ''} para encher a barra: ${g.fnome}.`);
-  Object.assign(f, novaF(), { t: g.fdur, grim: S.grim, forma: g.forma, barra: 1 }); p.inv = Math.max(p.inv, .8); apagar(p.x, p.y, 110); penumbra(1.1, .6); travar(.1); treme(.4); explode(p.x, p.y, 3); fx('luz', p.x, p.y, { t: 6, v: .6, cor: F.cor }); for (let i = 0; i < 3; i++) fx('anel', p.x, p.y, { t: 40 + i * 32, v: .4 + i * .13, cor: F.cor });
+  const f = J.f, p = J.p, g = G(), F = defForma(g); if (J.pausa || p.morto || !F || f.t > 0) return; const nega = t => { Som.toca('erro'); toast(t); }; if (!temForma()) return nega(S.nivel < nvDesp() ? `${g.fnome} se abre no nível ${mil(nvDesp())}.` : `${g.fnome} ainda dorme. Desperte o grimório no menu Grimório.`); if (f.barra < 1 && !S.adm.semEspera) return nega(`Lute${F.perto ? ' de perto' : ''} para encher a barra: ${g.fnome}.`);
+  Object.assign(f, novaF(), { t: g.fdur * (1 + almaP('duradoura')), grim: S.grim, forma: g.forma, barra: 1 }); p.inv = Math.max(p.inv, .8); apagar(p.x, p.y, 110); penumbra(1.1, .6); travar(.1); treme(.4); explode(p.x, p.y, 3); fx('luz', p.x, p.y, { t: 6, v: .6, cor: F.cor }); for (let i = 0; i < 3; i++) fx('anel', p.x, p.y, { t: 40 + i * 32, v: .4 + i * .13, cor: F.cor });
   golpeForma(p.x, p.y, 90, 3, { empurra: 45 }); F.comeca?.(p, f); Som.toca('transforma'); letreiro(g.fnome, F.frase);
 }
 const formaAtaque = (a, d) => formaAtiva()?.ataque?.(a, d, J.f), formaMagia = (m, a) => formaAtiva()?.magia?.(m, a, J.f, J.p), formaMorte = e => formaAtiva()?.morte?.(e, J.f);
